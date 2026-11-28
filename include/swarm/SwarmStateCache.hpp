@@ -74,8 +74,7 @@ public:
     void expire(uint64_t now_ms);
     void clear();
     void configure_freshness(SwarmCacheFreshnessPolicy policy);
-    [[nodiscard]] bool configure_replay_ledger(const std::string& path,
-                                               bool initialize_new = false,
+    [[nodiscard]] bool configure_replay_ledger(const std::string& path, bool initialize_new = false,
                                                std::string_view integrity_key = {});
 
     [[nodiscard]] size_t peer_count() const;
