@@ -9,6 +9,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -74,7 +75,8 @@ public:
     void clear();
     void configure_freshness(SwarmCacheFreshnessPolicy policy);
     [[nodiscard]] bool configure_replay_ledger(const std::string& path,
-                                               bool initialize_new = false);
+                                               bool initialize_new = false,
+                                               std::string_view integrity_key = {});
 
     [[nodiscard]] size_t peer_count() const;
     [[nodiscard]] size_t stale_peer_count() const;
