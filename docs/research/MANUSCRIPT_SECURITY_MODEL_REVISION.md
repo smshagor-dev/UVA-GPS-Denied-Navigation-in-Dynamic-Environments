@@ -4,7 +4,7 @@ Working text derived from Sections 4–6 and 7.1 of the submitted manuscript, th
 
 ## Model and security predicates
 
-Let p=(k,u,t,l,e,s,m,a) denote packet type, sender ID, timestamp, TTL, trust epoch, sequence, normalized source/payload and authenticator, with C(p) the deterministic CBOR reserialization of the decoded packet with an empty authentication field. If the paper retains separate source and payload symbols, retain both in C(p). C is a representation of normalized decoded semantics, not an injective mapping from arbitrary incoming bytes. Header and payload ranges and the raw ingress bound are checked independently.
+Let p=(k,u,t,l,e,s,sigma,m,a) denote packet type, sender ID, timestamp, TTL, trust epoch, sequence, normalized source, payload and authenticator, with C(p) the deterministic CBOR reserialization of the decoded packet with an empty authentication field. C is a representation of normalized decoded semantics, not an injective mapping from arbitrary incoming bytes. Header and payload ranges and the raw ingress bound are checked independently.
 
 Define the current authorized epoch E, profile P, sender policy S, clock-skew budget D, maximum TTL L, receiver time T and receiver uncertainty U. Under the optional bounded clock holdover mode use 0 <= U <= D and d=D-U; otherwise U=0. Freshness F_time(p,T,U) is (0<l<=L) AND (-d<=T-t<=l+d). Compute differences without unsigned wrap. The optional previous-epoch policy applies only to the per-node derived-key mode and permits e=E-1 when the upper time bound T+U is at or before the configured transition deadline; otherwise require e=E. The replay ledger independently prevents a sender's epoch from decreasing after admission.
 
