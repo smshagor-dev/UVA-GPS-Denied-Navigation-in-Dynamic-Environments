@@ -18,8 +18,7 @@ namespace drone::swarm {
 [[nodiscard]] inline uint32_t reserve_edge_sequence(std::atomic<uint64_t>& counter) {
     auto current = counter.load(std::memory_order_relaxed);
     while (current < std::numeric_limits<uint32_t>::max()) {
-        if (counter.compare_exchange_weak(current, current + 1u,
-                                          std::memory_order_relaxed)) {
+        if (counter.compare_exchange_weak(current, current + 1u, std::memory_order_relaxed)) {
             return static_cast<uint32_t>(current + 1u);
         }
     }
