@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <iosfwd>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -90,6 +91,10 @@ monocypherPublicKeyFromSeed(std::array<uint8_t, 32> secret_seed);
 [[nodiscard]] std::array<uint8_t, 32>
 canonicalPayloadHash(const drone::swarm::EdgePeerPacket& packet);
 [[nodiscard]] PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config);
+// Strict, transactional loading of independently provisioned 32-byte roots.
+[[nodiscard]] PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input,
+                                                            PacketAuthConfig& config,
+                                                            uint32_t expected_local_id);
 [[nodiscard]] PacketAuthOutcome validateTrustEpoch(const drone::swarm::EdgePeerPacket& packet,
                                                    const PacketAuthConfig& config,
                                                    std::optional<uint64_t> now_ms = std::nullopt);
