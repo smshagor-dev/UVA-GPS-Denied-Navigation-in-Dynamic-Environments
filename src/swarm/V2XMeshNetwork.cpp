@@ -716,7 +716,7 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
         return;
     }
 
-    const auto observed = edge_state_cache_.observe_packet(parsed.packet, now_ms);
+    const auto observed = edge_state_cache_.observe_packet(parsed.packet, now_ms, msg.payload.size());
     if (!observed.accepted) {
         if (logger_) {
             logger_->warn("V2X edge packet rejected from {}: {}", msg.src_id, observed.reason);
@@ -887,7 +887,8 @@ std::optional<drone::security::PeerClockReading> V2XMeshNetwork::edge_clock_now(
         }
         return drone::security::PeerClockReading{static_cast<uint64_t>(wall.count()), 0u};
     }
-    const auto elapsed = duration_cast<milliseconds>(steady_clock::now() - edge_clock_anchor_steady_);
+    const auto elapsed =
+        duration_cast<milliseconds>(steady_clock::now() - edge_clock_anchor_steady_);
     if (elapsed.count() < 0) {
         return std::nullopt;
     }
@@ -945,6 +946,9 @@ bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {
         return false;
     }
     auto wire = serialize_edge_packet(signed_packet, mode, &metrics);
+    if (wire.size() > kMaxEdgeWireBytes) {
+        return false;
+    }
     const bool ok = broadcast(SwarmMessage::Type::EDGE_PACKET, wire);
     if (ok) {
         std::lock_guard lock(edge_serialization_metrics_mutex_);

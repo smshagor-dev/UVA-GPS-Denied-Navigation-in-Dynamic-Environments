@@ -8,7 +8,7 @@ namespace drone::swarm {
 SwarmStateCache::SwarmStateCache(SwarmStateCacheConfig config) : config_(config) {}
 
 SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket& packet,
-                                                           uint64_t now_ms) {
+                                                           uint64_t now_ms, size_t wire_size) {
     SwarmStateCacheObservation result;
     std::lock_guard lock(mutex_);
     if (!replay_journal_.healthy()) {
@@ -19,7 +19,7 @@ SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket&
     // Perform non-replay packet validation first; replay bits are committed atomically
     // under the cache mutex only after the candidate has passed all basic checks.
     const auto validation = validate_edge_packet(
-        packet, {now_ms, 0u, false, 1400u, 0u, config_.accepted_clock_skew_ms});
+        packet, {now_ms, 0u, false, kMaxEdgeWireBytes, wire_size, config_.accepted_clock_skew_ms});
     if (!validation.ok) {
         result.reason = validation.error;
         return result;

@@ -13,6 +13,8 @@
 
 namespace drone::swarm {
 
+inline constexpr size_t kMaxEdgeWireBytes = 1400u;
+
 // Outbound sequences start at one. Zero is a local exhaustion sentinel only;
 // inbound zero remains legal in a newly authorized epoch. Never silently wrap.
 [[nodiscard]] inline uint32_t reserve_edge_sequence(std::atomic<uint64_t>& counter) {
@@ -146,7 +148,7 @@ struct EdgePacketValidationOptions {
     uint64_t now_ms{0};
     uint32_t last_sequence_number{0};
     bool has_last_sequence{false};
-    size_t max_packet_size_bytes{1400};
+    size_t max_packet_size_bytes{kMaxEdgeWireBytes};
     size_t serialized_packet_size_bytes{0};
     uint64_t authenticated_clock_skew_ms{0};
 };

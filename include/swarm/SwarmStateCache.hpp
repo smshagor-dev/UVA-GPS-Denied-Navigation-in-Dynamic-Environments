@@ -70,7 +70,8 @@ class SwarmStateCache {
 public:
     explicit SwarmStateCache(SwarmStateCacheConfig config = {});
 
-    SwarmStateCacheObservation observe_packet(const EdgePeerPacket& packet, uint64_t now_ms);
+    SwarmStateCacheObservation observe_packet(const EdgePeerPacket& packet, uint64_t now_ms,
+                                              size_t wire_size = 0u);
     void expire(uint64_t now_ms);
     void clear();
     void configure_freshness(SwarmCacheFreshnessPolicy policy);
