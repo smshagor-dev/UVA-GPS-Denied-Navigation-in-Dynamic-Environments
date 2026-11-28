@@ -52,7 +52,7 @@ Relevant cases in `tests/test_edge_swarm.cpp` cover:
 Reproduce the regression tests and collect the in-process measurements using a native CMake test build (the exact executable path is build-system dependent):
 
 ```sh
-ctest --test-dir build --output-on-failure -R test_edge_swarm
+ctest --preset validation-linux-gcc --output-on-failure --no-tests=error -R '^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]'
 ./build/tests/test_edge_swarm --gtest_filter=PeerPacketAuth.InProcessComponentLatencySamples
 ```
 
@@ -60,7 +60,7 @@ The second command is an example and may require using the executable produced b
 
 ## Claims not established by this change
 
-1. **Group secret and node capture.** Legacy `hmac_sha256` remains supported and uses one shared group secret. The opt-in `hmac_sha256_per_node` mode accepts only sender-specific MACs from provisioned peer IDs and signs only with the matching local ID. A peer holding just its own signing secret cannot impersonate another peer whose key remains secret. **However, each verifying receiver holds other peers' symmetric keys**; compromising that receiver or its key database can therefore enable impersonation of those peers. This is not asymmetric physical-node identity, distributed enrollment, authenticated key provisioning, hardware-backed key isolation or revocation. A trust epoch integer does not distribute new secrets.
+1. **Group secret and node capture.** Legacy `hmac_sha256` remains supported and uses one shared group secret. The opt-in `hmac_sha256_per_node` mode accepts only sender-specific MACs from provisioned peer IDs and signs only with the matching local ID. A peer holding just its own signing secret cannot impersonate another peer whose key remains secret. **However, each verifying receiver holds other peers' symmetric keys**; compromising that receiver or its key database can therefore enable impersonation of those peers. This is not asymmetric physical-node identity, distributed enrollment, authenticated key provisioning, hardware-backed key isolation or fleet-wide authenticated revocation. A trust epoch integer does not distribute new secrets.
 2. **Receiver restart and cache eviction.** Replay-window state can now be written to an opt-in append-only journal before a packet is admitted and recovered on process restart. If the journal is configured, missing, malformed or unwriteable state fails closed; cache clearing or expiry does not remove journal history. The default remains memory-only, but the independent, capacity-bounded ledger is retained across presentation-cache eviction, expiry and clear for the lifetime of the receiver object. Restart remains outside the volatile guarantee. The journal is **not** tamper-resistant: deletion, offline truncation, rollback, replacement, concurrent writers, or a compromised storage account are outside its security guarantees. No authenticated reboot handshake or trusted hardware counter is established.
 3. **Reordering.** The receiver now uses a 64-sequence in-memory sliding bitmap and admits authenticated, unseen out-of-order packets within that bound. Duplicates and packets 64 or more positions behind the watermark remain rejected. An accepted reordered packet is delivered to downstream consumers, but does not overwrite the latest cached peer state. Out-of-window legitimate reordering can still be rejected, and the volatile ledger is retained across presentation-cache eviction and is not durable across process restart.
 4. **Key and epoch changes.** An opt-in per-node HKDF profile supports an externally provisioned immediate-previous-epoch deadline and a monotonically advancing sender replay context. There is no synchronized distributed group-rekey handshake, authenticated policy distribution, external rollback anchor, or seamless 32-bit rollover. Outbound sequence exhaustion fails closed.
@@ -104,7 +104,7 @@ A sending UAV needs its own independently random, securely provisioned 32-byte `
 
 Authenticated metadata includes sender ID, trust epoch, sequence, TTL and canonical packet payload. Receiver rejects a sender with no provisioned public key, malformed signatures, identity changes and algorithm downgrades. The existing sliding replay policy still applies after signature verification.
 
-This mode removes the need for receiver-held peer signing secrets but does not demonstrate trusted enrollment, key revocation, anti-cloning, compromise resistance, quantum-safe signatures or flight-test validity. **Do not label this implementation Ed25519** or claim interoperability with standard Ed25519 libraries; investigate interoperable RFC 8032 Ed25519 separately.
+This mode removes the need for receiver-held peer signing secrets but does not demonstrate trusted enrollment, fleet-wide revocation distribution, anti-cloning, compromise resistance, quantum-safe signatures or flight-test validity. **Do not label this implementation Ed25519** or claim interoperability with standard Ed25519 libraries; investigate interoperable RFC 8032 Ed25519 separately.
 
 ## Receiver-side sender revocation and deliberate key replacement
 
@@ -153,3 +153,6 @@ V2 authenticates the genesis header and each canonical record using HMAC-SHA256 
 ### Evidence boundary
 
 These are implementation and test-source changes, not recorded executed outcomes. Reproduce the targeted tests with the repository's `validation-linux-gcc` CMake preset and archive the complete native test stdout/JUnit, actual checkout SHA, toolchain, configuration and observed results before changing the manuscript claims. Physical-flight validation, synchronization/drift measurements, wire-level timing side channels, 10,000-iteration performance benchmarks and supplementary ZIP repair remain separate evidence tasks.
+
+
+The reviewed baseline `d460ca640e2a4bb9b0f6051b4c02823478e0d087` was inspected directly: its volatile replay state falls back to the presentation entry; `trim_to_limit_locked` removes that entry, and `expire` ages it from `last_packet_timestamp_ms`. The corrective branch is based on `2cf654f0338656e59a75a1f23fb0df05c45bb358`, which already includes the sender-specific HMAC/public-key/revocation API and related test source. The baseline diagnostic has not been independently executed in this session. CI's Linux GCC validation job now records a separate focused verbose CTest log, JUnit XML and environment/source metadata alongside its full test reports; the exact checkout commit and its parent commits distinguish PR merge validation from branch-head-only results.
