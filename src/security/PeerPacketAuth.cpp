@@ -279,8 +279,7 @@ std::vector<uint8_t> canonical_bytes(const drone::swarm::EdgePeerPacket& packet)
 // RFC 5869 HKDF-SHA256, 32-byte output (one expansion block).
 // Domain-separated info binds the sender and epoch with fixed-width big-endian fields.
 std::array<uint8_t, 32> per_node_mac(std::string_view root,
-                                    const drone::swarm::EdgePeerPacket& packet,
-                                    bool derive_epoch_key) {
+                                   const drone::swarm::EdgePeerPacket& packet, bool derive_epoch_key) {
     const auto bytes = canonical_bytes(packet);
     if (!derive_epoch_key) {
         return hmac_sha256_bytes(root, bytes);
@@ -441,7 +440,7 @@ PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config) {
 }
 
 PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input, PacketAuthConfig& config,
-                                               uint32_t expected_local_id) {
+                                              uint32_t expected_local_id) {
     auto reject = [] {
         return outcome(PacketAuthResult::REJECTED, "invalid per-node provisioning file");
     };
@@ -470,7 +469,8 @@ PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input, PacketAuthCon
         }
         uint32_t id = 0;
         const auto parsed = std::from_chars(id_token.data(), id_token.data() + id_token.size(), id);
-        if (parsed.ec != std::errc{} || parsed.ptr != id_token.data() + id_token.size() || id == 0u) {
+        if (parsed.ec != std::errc{} || parsed.ptr != id_token.data() + id_token.size() ||
+            id == 0u) {
             return reject();
         }
         if (kind == "revoke") {
@@ -479,8 +479,8 @@ PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input, PacketAuthCon
             }
             continue;
         }
-        if ((kind != "local" && kind != "peer") || !(row >> key_token) ||
-            (row >> extra) || key_token.size() != 64u) {
+        if ((kind != "local" && kind != "peer") || !(row >> key_token) || (row >> extra) ||
+            key_token.size() != 64u) {
             return reject();
         }
         const auto decoded = hex_decode(key_token);
@@ -503,7 +503,7 @@ PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input, PacketAuthCon
     if (input.bad() || !input.eof() || !local_present) {
         return reject();
     }
-    const auto validated = validatePacketAuthConfig(candidate);
+    auto validated = validatePacketAuthConfig(candidate);
     if (!validated.accepted()) {
         return validated;
     }
@@ -517,9 +517,9 @@ PacketAuthOutcome validateTrustEpoch(const drone::swarm::EdgePeerPacket& packet,
     if (packet.trust_epoch == config.trust_epoch) {
         return outcome(PacketAuthResult::ACCEPTED, "trust epoch accepted");
     }
-    if (config.mode == AuthMode::PER_NODE_HMAC_SHA256 &&
-        config.derive_per_node_epoch_keys && config.trust_epoch > 1u &&
-        config.previous_epoch_accept_until_ms.has_value() &&
+    const bool transition_enabled = config.mode == AuthMode::PER_NODE_HMAC_SHA256 &&
+                                    config.derive_per_node_epoch_keys && config.trust_epoch > 1u;
+    if (transition_enabled && config.previous_epoch_accept_until_ms.has_value() &&
         now_ms.has_value() && *now_ms <= *config.previous_epoch_accept_until_ms &&
         packet.trust_epoch == config.trust_epoch - 1u) {
         return outcome(PacketAuthResult::ACCEPTED, "previous epoch accepted during transition");
@@ -589,10 +589,12 @@ PacketAuthOutcome signPacket(drone::swarm::EdgePeerPacket& packet, const PacketA
             (config.trust_epoch == 0u || packet.trust_epoch != config.trust_epoch)) {
             return outcome(PacketAuthResult::STALE_EPOCH, "signing requires current epoch");
         }
-        const auto mac = per_node_mac(config.local_signing_secret, packet,
-                                      config.derive_per_node_epoch_keys);
-        const char* prefix = config.derive_per_node_epoch_keys
-                                 ? "hmac_sha256_node_epoch:" : "hmac_sha256_node:";
+        const auto mac =
+            per_node_mac(config.local_signing_secret, packet, config.derive_per_node_epoch_keys);
+        const char* prefix = "hmac_sha256_node:";
+        if (config.derive_per_node_epoch_keys) {
+            prefix = "hmac_sha256_node_epoch:";
+        }
         packet.auth_hook = std::string(prefix) + hex_encode(mac.data(), mac.size());
         return outcome(PacketAuthResult::ACCEPTED, "packet signed with local node key");
     }
@@ -696,9 +698,10 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::ACCEPTED, "EdDSA public-key verification accepted");
     }
     const bool per_node_mode = config.mode == AuthMode::PER_NODE_HMAC_SHA256;
-    const std::string_view prefix = per_node_mode
-        ? (config.derive_per_node_epoch_keys ? "hmac_sha256_node_epoch:" : "hmac_sha256_node:")
-        : "hmac_sha256:";
+    std::string_view prefix = "hmac_sha256:";
+    if (per_node_mode) {
+        prefix = config.derive_per_node_epoch_keys ? "hmac_sha256_node_epoch:" : "hmac_sha256_node:";
+    }
     if (packet.auth_hook.rfind(prefix, 0) != 0) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature algorithm mismatch");
     }
@@ -723,9 +726,9 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         }
         verification_key = group_secret;
     }
-    const auto expected = per_node_mode
-        ? per_node_mac(verification_key, packet, config.derive_per_node_epoch_keys)
-        : hmac_sha256_bytes(verification_key, canonical_bytes(packet));
+    const bool derive = config.derive_per_node_epoch_keys;
+    const auto expected = per_node_mode ? per_node_mac(verification_key, packet, derive)
+                                        : hmac_sha256_bytes(verification_key, canonical_bytes(packet));
     if (!constant_time_equal(*provided, expected)) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature verification failed");
     }
