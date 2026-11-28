@@ -757,11 +757,13 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
 // peer liveness and leader-loss detection
 void V2XMeshNetwork::expire_stale_peers() {
     bool leader_lost = false;
-    const auto now_ms =
-        static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                  std::chrono::system_clock::now().time_since_epoch())
-                                  .count());
-    edge_state_cache_.expire(now_ms);
+    const auto clock = edge_clock_now();
+    if (clock.has_value()) {
+        edge_state_cache_.expire(clock.value_or(drone::security::PeerClockReading{}).timestamp_ms);
+    } else {
+        // Loss of trusted time invalidates presentation, not security history.
+        edge_state_cache_.clear();
+    }
     edge_consensus_.expire(edge_state_cache_);
     {
         std::lock_guard lock(peers_mutex_);
