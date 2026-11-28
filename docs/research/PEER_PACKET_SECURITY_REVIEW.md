@@ -47,7 +47,7 @@ Relevant cases in `tests/test_edge_swarm.cpp` cover:
 - a **counterexample** to per-node attribution: a group-key holder can sign another sender ID;
 - missing signatures, simulation profile exception and unsupported post-quantum modes.
 
-`PeerPacketAuth.InProcessComponentLatencySamples` collects 512 in-process samples of CBOR serialization, the **HMAC primitive**, full packet signing, and full packet verification separately. It reports nanosecond p50/p95/p99 and sample count but enforces no machine-dependent speed threshold. Its results must be reported with CPU, OS, compiler, compiler flags, power state and toolchain, and treated as **software latency** until representative airborne hardware is measured. Benchmark logging does not constitute a demonstrated flight-control deadline or guaranteed real-time performance.
+`PeerPacketAuth.InProcessComponentLatencySamples` now specifies 10,000 in-process samples each of CBOR serialization, the **HMAC primitive**, full packet signing, full packet verification and the isolated production replay-bitmap decision. It reports nanosecond mean/p50/p95/p99 and sample count but enforces no machine-dependent speed threshold. Its results must be reported with CPU, OS, compiler, compiler flags, power state and toolchain, and treated as **software latency** until representative airborne hardware is measured. Benchmark logging does not constitute a demonstrated flight-control deadline or guaranteed real-time performance.
 
 Reproduce the regression tests and collect the in-process measurements using a native CMake test build (the exact executable path is build-system dependent):
 
@@ -156,3 +156,18 @@ These are implementation and test-source changes, not recorded executed outcomes
 
 
 The reviewed baseline `d460ca640e2a4bb9b0f6051b4c02823478e0d087` was inspected directly: its volatile replay state falls back to the presentation entry; `trim_to_limit_locked` removes that entry, and `expire` ages it from `last_packet_timestamp_ms`. The corrective branch is based on `2cf654f0338656e59a75a1f23fb0df05c45bb358`, which already includes the sender-specific HMAC/public-key/revocation API and related test source. The baseline diagnostic has not been independently executed in this session. CI's Linux GCC validation job now records a separate focused verbose CTest log, JUnit XML and environment/source metadata alongside its full test reports; the exact checkout commit and its parent commits distinguish PR merge validation from branch-head-only results.
+
+
+## Phase 1 executed evidence and Phase 2 experimental extensions
+
+The archived [focused Linux GCC execution log](evidence/admission-77fadfa5-linux-gcc.log) is from Actions run 46175916803/job 141074446161, PR head `77fadfa5e1d9ad05b7eaafc1baf571912536d314`, actual merge checkout `6828eefb2528f1302d1ea278f0d10f58dd60807b`. It records 70/70 focused tests passing, including all eight new Phase 1 regressions. Linux GCC, Linux Clang, Windows MSVC and the Security workflow passed; the overall CI workflow failed on formatting and clang-tidy. Do not equate these test results with an overall green CI or with execution of subsequent commits.
+
+New experimental source:
+
+- `PeerPacketAuth.InProcessComponentLatencySamples`: 10,000 samples per component, using a monotonic timer. Bitmap decision is the same pure classifier called by the production cache; measurement includes timer overhead, not hash-map lookup or mutex acquisition.
+- `SwarmStateCache.InProcessLedgerAdmissionLatencySamples`: 10,000 verified heartbeat admissions for each of volatile, journal V1 and journal V2. Time includes the real cache admission path and synchronous journal I/O, excludes signing and verification, and represents one test host/filesystem.
+- `PeerPacketAuth.SerializedAuthenticationOverheadByPacketType`: exact CBOR size before authentication (empty auth field) and after group-HMAC signing for four representative payload fixtures, including hexadecimal tag and encoding overhead.
+- `PeerPacketAuth.WireAdmissionRejectionsPreservePeerAndConsensusState`: component integration harness calls the actual CBOR parser, authentication, cache and consensus manager in receiver order; tests ten negative cases and a positive control. Does not exercise socket transport or external actuation.
+- `PeerPacketAuth.SyntheticBurstLossAndDelayedArrivalBeyondWindow`: fixed synthetic trace with 128 transmissions, 69 missing and one first delivery delayed past the bitmap window, plus a repeated delivery. Counts are deterministic fixture characteristics, not estimates of radio performance.
+
+The experimental changes above must be executed and archived at their own corrected source revision before manuscript results are updated. The earlier 70-test archive is not evidence that these newer experiments passed. Clock drift compensation/synchronization and side-channel evaluation remain separate tasks.
