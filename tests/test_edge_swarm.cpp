@@ -986,6 +986,59 @@ TEST(SwarmStateCache, DurableReplayWindowSurvivesRestartAndClear) {
     std::filesystem::remove(path, ignored);
 }
 
+TEST(SwarmStateCache, AuthenticatedJournalRejectsWrongKeyAndModifiedRecord) {
+    const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto path = std::filesystem::temp_directory_path() /
+                      ("uav-authenticated-replay-" + std::to_string(timestamp) + ".log");
+    const std::string key(32, 'k');
+    {
+        SwarmStateCache cache;
+        ASSERT_TRUE(cache.configure_replay_ledger(path.string(), true, key));
+        ASSERT_TRUE(cache.observe_packet(heartbeat(7, 1000, 1), 1000).accepted);
+        ASSERT_TRUE(cache.observe_packet(heartbeat(7, 1000, 2), 1000).accepted);
+    }
+    {
+        SwarmStateCache cache;
+        ASSERT_TRUE(cache.configure_replay_ledger(path.string(), false, key));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 1), 1000).accepted);
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 2), 1000).accepted);
+        EXPECT_EQ(cache.last_sequence_number(7).value_or(0), 2u);
+    }
+    {
+        SwarmStateCache cache;
+        EXPECT_FALSE(cache.configure_replay_ledger(path.string(), false, std::string(32, 'x')));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 3), 1000).accepted);
+    }
+    {
+        SwarmStateCache cache;
+        EXPECT_FALSE(cache.configure_replay_ledger(path.string(), false));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 3), 1000).accepted);
+    }
+    std::string contents;
+    {
+        std::ifstream input(path, std::ios::binary);
+        std::ostringstream bytes;
+        bytes << input.rdbuf();
+        contents = bytes.str();
+    }
+    const auto row = contents.find("R 7 1 2 3 ");
+    ASSERT_NE(row, std::string::npos);
+    contents.replace(row, 10u, "R 7 1 3 3 ");
+    {
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        output << contents;
+        ASSERT_TRUE(output.good());
+    }
+    {
+        SwarmStateCache cache;
+        EXPECT_FALSE(cache.configure_replay_ledger(path.string(), false, key));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 3), 1000).accepted);
+        EXPECT_EQ(cache.peer_count(), 0u);
+    }
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+}
+
 TEST(SwarmStateCache, MissingReplayJournalFailsClosed) {
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto path = std::filesystem::temp_directory_path() /
