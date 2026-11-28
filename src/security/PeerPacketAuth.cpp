@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
+#include <istream>
 #include <cstdlib>
 #include <iomanip>
 #include <sstream>
@@ -431,6 +433,77 @@ PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config) {
         }
     }
     return outcome(PacketAuthResult::ACCEPTED, "authentication configuration accepted");
+}
+
+PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input, PacketAuthConfig& config,
+                                               uint32_t expected_local_id) {
+    auto reject = [] {
+        return outcome(PacketAuthResult::REJECTED, "invalid per-node provisioning file");
+    };
+    if (config.mode != AuthMode::PER_NODE_HMAC_SHA256 || expected_local_id == 0u) {
+        return reject();
+    }
+    auto candidate = config;
+    candidate.local_node_id = expected_local_id;
+    candidate.local_signing_secret.clear();
+    candidate.trusted_node_secrets.clear();
+    candidate.revoked_sender_ids.clear();
+    std::string line;
+    size_t rows = 0;
+    bool local_present = false;
+    while (std::getline(input, line)) {
+        if (++rows > 1024u || line.size() > 256u) {
+            return reject();
+        }
+        std::istringstream row(line);
+        std::string kind, id_token, key_token, extra;
+        if (!(row >> kind) || kind.front() == '#') {
+            continue;
+        }
+        if (!(row >> id_token)) {
+            return reject();
+        }
+        uint32_t id = 0;
+        const auto parsed = std::from_chars(id_token.data(), id_token.data() + id_token.size(), id);
+        if (parsed.ec != std::errc{} || parsed.ptr != id_token.data() + id_token.size() || id == 0u) {
+            return reject();
+        }
+        if (kind == "revoke") {
+            if ((row >> extra) || !candidate.revoked_sender_ids.insert(id).second) {
+                return reject();
+            }
+            continue;
+        }
+        if ((kind != "local" && kind != "peer") || !(row >> key_token) ||
+            (row >> extra) || key_token.size() != 64u) {
+            return reject();
+        }
+        const auto decoded = hex_decode(key_token);
+        if (!decoded.has_value() || decoded->size() != 32u ||
+            std::all_of(decoded->begin(), decoded->end(), [](uint8_t b) { return b == 0u; })) {
+            return reject();
+        }
+        const std::string root(decoded->begin(), decoded->end());
+        if (kind == "local") {
+            if (local_present || id != expected_local_id) {
+                return reject();
+            }
+            candidate.local_signing_secret = root;
+            local_present = true;
+        } else if (id == expected_local_id ||
+                   !candidate.trusted_node_secrets.emplace(id, root).second) {
+            return reject();
+        }
+    }
+    if (input.bad() || !input.eof() || !local_present) {
+        return reject();
+    }
+    const auto validated = validatePacketAuthConfig(candidate);
+    if (!validated.accepted()) {
+        return validated;
+    }
+    config = std::move(candidate);
+    return outcome(PacketAuthResult::ACCEPTED, "per-node provisioning accepted");
 }
 
 PacketAuthOutcome validateTrustEpoch(const drone::swarm::EdgePeerPacket& packet,
