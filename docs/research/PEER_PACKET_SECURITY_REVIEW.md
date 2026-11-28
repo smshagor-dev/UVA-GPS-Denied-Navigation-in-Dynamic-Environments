@@ -171,3 +171,28 @@ New experimental source:
 - `PeerPacketAuth.SyntheticBurstLossAndDelayedArrivalBeyondWindow`: fixed synthetic trace with 128 transmissions, 69 missing and one first delivery delayed past the bitmap window, plus a repeated delivery. Counts are deterministic fixture characteristics, not estimates of radio performance.
 
 The experimental changes above must be executed and archived at their own corrected source revision before manuscript results are updated. The earlier 70-test archive is not evidence that these newer experiments passed. Clock drift compensation/synchronization and side-channel evaluation remain separate tasks.
+
+
+## Bounded receiver clock holdover and timed scenario extension
+
+The default packet clock remains the OS wall clock. An opt-in startup-only holdover policy uses the externally synchronized local wall-clock anchor plus elapsed monotonic time for the packet send/receive path. This is not a GPS-independent time synchronization service. It assumes a trusted initial time, a justified oscillator bound and a monotonic clock that continues to measure elapsed time across the intended mission. Do not infer the error bound from untrusted peer timestamps or the existing localization offset monitor.
+
+Configuration fields (illustrative, not measured hardware values):
+
+| Field | Example | Meaning |
+|---|---:|---|
+| clock_holdover_max_elapsed_ms | 21600000 | Maximum elapsed holdover; 0 disables the optional policy |
+| clock_holdover_initial_error_ms | 100 | Initial absolute time uncertainty, including anchor capture uncertainty |
+| clock_holdover_bound_ppm | 100 | Configured worst-case oscillator error bound |
+| clock_holdover_max_error_ms | 2000 | Maximum accumulated uncertainty, no greater than packet skew budget |
+
+Let U(e) = U0 + ceil(e * ppm / 10^6), where e is elapsed monotonic milliseconds. The reading is unavailable when duration or uncertainty limits are exceeded or timestamp arithmetic cannot be represented. For an available reading T, authentication applies the original skew budget minus U(e), a conservative intersection of freshness acceptance over the receiver uncertainty interval. The previous-epoch deadline is checked at T + U(e). The policy never expands the original future/TTL window. On exhaustion, the edge-packet send/receive path refuses new packets and its presentation cache is invalidated on the expiry path; retained replay history is not cleared. This does not certify other network/control channels, physical flight safety, or safe autonomous resynchronization. Restart/resynchronization requires externally authorized time and preserved replay state or a new authorized epoch. The sender's own clock error must fit the remaining configured skew allowance. A conservative budget can reduce legitimate availability.
+
+Native tests:
+- `PeerPacketAuth.BoundedHoldoverRejectsExhaustionAndTimestampOverflow`: uncertainty limit, time limit and overflow boundaries.
+- `PeerPacketAuth.HoldoverUncertaintyCannotWidenFreshnessWindow`: future/past exact boundaries and rejection outside them.
+- `PeerPacketAuth.SyntheticClockDriftSensitivity`: six hours, one synthetic signed heartbeat per minute, 100 ms modeled delay, sender offsets -200/-100/0/+100/+200 ppm; prints attempted, nominal accepted, conservative accepted and unavailable counts. The receiver uncertainty is modeled, not measured.
+
+The original sequence-only scenario adapter remains unchanged in scope: it fixes authentication timestamp and receiver time. Its new opt-in `--timed` mode takes sender_id, epoch, sequence, tx_ms and rx_ms, signs synthetic heartbeats, serializes and parses CBOR, expires presentation state as receiver time advances, verifies fixed TTL 1000 ms and skew 2000 ms, then invokes the retained replay cache. It reports authentication and admission decisions separately. The Python study compares each arrival against an independent freshness predicate and sequence model, and archives counts per seed and scenario. This validates a composed component path for valid generated HMAC packets, not malformed, adversarial or physical radio inputs; the negative component integration tests address a separate set of cases. The native CTest parity command remains the same and now exercises both modes. Keep these timed results separate from the original nine-transmission fixed fixture.
+
+Metadata checks remain before MAC verification as bounded local rejection gates. The implementation reports diagnostic reasons locally; it does not prove that timing, logs, or other externally visible behavior are indistinguishable. A dedicated measurement of reject-path timing and a review of every transport callback/error response remain necessary before making any information-leakage claim. No new measured results are asserted in this section.
