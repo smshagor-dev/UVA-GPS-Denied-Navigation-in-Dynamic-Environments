@@ -38,8 +38,9 @@ read_peer_clock_holdover(uint64_t anchor_ms, uint64_t elapsed_ms,
     constexpr uint64_t scale = 1000000u;
     const uint64_t ppm = policy.oscillator_bound_ppm;
     // ceil(elapsed * ppm / 1e6), without overflow.
-    const auto drift = (elapsed_ms / scale) * ppm +
-                       ((elapsed_ms % scale) * ppm + scale - 1u) / scale;
+    const auto whole = (elapsed_ms / scale) * ppm;
+    const auto remainder = ((elapsed_ms % scale) * ppm + scale - 1u) / scale;
+    const auto drift = whole + remainder;
     if (drift > policy.max_uncertainty_ms - policy.initial_uncertainty_ms) {
         return std::nullopt;
     }

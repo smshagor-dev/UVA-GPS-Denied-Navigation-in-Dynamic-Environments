@@ -62,8 +62,8 @@ int main(int argc, char** argv) {
         if (!header.empty() && header.back() == '\r') {
             header.pop_back();
         }
-        const auto expected_header = timed ? "sender_id,epoch,sequence,tx_ms,rx_ms"
-                                           : "sender_id,epoch,sequence,rx_ms";
+        const auto expected_header =
+            timed ? "sender_id,epoch,sequence,tx_ms,rx_ms" : "sender_id,epoch,sequence,rx_ms";
         if (header != expected_header) {
             throw std::invalid_argument("unexpected receiver CSV header");
         }
@@ -125,9 +125,9 @@ int main(int argc, char** argv) {
                     parsed.ok && drone::security::verifyPacket(parsed.packet, auth, rx).accepted();
                 const bool accepted =
                     authenticated && cache.observe_packet(parsed.packet, rx).accepted;
-                std::cout << fields[0] << ',' << fields[1] << ',' << fields[2] << ','
-                          << fields[3] << ',' << rx << ',' << (authenticated ? 1 : 0) << ','
-                          << (accepted ? 1 : 0) << '\n';
+                std::cout << fields[0] << ',' << fields[1] << ',' << fields[2] << ',' << fields[3];
+                std::cout << ',' << rx << ',' << (authenticated ? 1 : 0) << ',';
+                std::cout << (accepted ? 1 : 0) << '\n';
                 continue;
             }
             const auto verified = drone::security::verifyPacket(packet, auth, 1000);

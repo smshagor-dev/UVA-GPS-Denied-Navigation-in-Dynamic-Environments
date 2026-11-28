@@ -279,8 +279,10 @@ std::vector<uint8_t> canonical_bytes(const drone::swarm::EdgePeerPacket& packet)
 
 // RFC 5869 HKDF-SHA256, 32-byte output (one expansion block).
 // Domain-separated info binds the sender and epoch with fixed-width big-endian fields.
-std::array<uint8_t, 32> per_node_mac(std::string_view root,
-                                   const drone::swarm::EdgePeerPacket& packet, bool derive_epoch_key) {
+using drone::swarm::EdgePeerPacket;
+
+std::array<uint8_t, 32> per_node_mac(std::string_view root, const EdgePeerPacket& packet,
+                                    bool derive_epoch_key) {
     const auto bytes = canonical_bytes(packet);
     if (!derive_epoch_key) {
         return hmac_sha256_bytes(root, bytes);
@@ -649,7 +651,8 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
                            "packet timestamp exceeds TTL and clock skew");
         }
     }
-    if (auto epoch = validateTrustEpoch(packet, config, now_ms + receiver_uncertainty_ms); !epoch.accepted()) {
+    const auto deadline_time = now_ms + receiver_uncertainty_ms;
+    if (auto epoch = validateTrustEpoch(packet, config, deadline_time); !epoch.accepted()) {
         return epoch;
     }
     // Revocation is meaningful only when different senders have separate
@@ -712,7 +715,10 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
     const bool per_node_mode = config.mode == AuthMode::PER_NODE_HMAC_SHA256;
     std::string_view prefix = "hmac_sha256:";
     if (per_node_mode) {
-        prefix = config.derive_per_node_epoch_keys ? "hmac_sha256_node_epoch:" : "hmac_sha256_node:";
+        prefix = "hmac_sha256_node:";
+        if (config.derive_per_node_epoch_keys) {
+            prefix = "hmac_sha256_node_epoch:";
+        }
     }
     if (packet.auth_hook.rfind(prefix, 0) != 0) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature algorithm mismatch");
@@ -739,8 +745,9 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         verification_key = group_secret;
     }
     const bool derive = config.derive_per_node_epoch_keys;
-    const auto expected = per_node_mode ? per_node_mac(verification_key, packet, derive)
-                                        : hmac_sha256_bytes(verification_key, canonical_bytes(packet));
+    const auto expected = per_node_mode
+                              ? per_node_mac(verification_key, packet, derive)
+                              : hmac_sha256_bytes(verification_key, canonical_bytes(packet));
     if (!constant_time_equal(*provided, expected)) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature verification failed");
     }

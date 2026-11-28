@@ -683,8 +683,9 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
 
     // Authenticate first; the cache performs atomic sliding-window replay admission.
     // Passing the monotonic watermark here would incorrectly reject valid reordering.
-    const auto auth = drone::security::verifyPacket(
-        parsed.packet, packet_auth_config_, now_ms, std::nullopt, reading.uncertainty_ms);
+    const auto uncertainty = reading.uncertainty_ms;
+    const auto auth = drone::security::verifyPacket(parsed.packet, packet_auth_config_, now_ms,
+                                                    std::nullopt, uncertainty);
     {
         std::lock_guard lock(edge_serialization_metrics_mutex_);
         edge_serialization_metrics_.auth_mode =
@@ -886,14 +887,13 @@ std::optional<drone::security::PeerClockReading> V2XMeshNetwork::edge_clock_now(
         }
         return drone::security::PeerClockReading{static_cast<uint64_t>(wall.count()), 0u};
     }
-    const auto elapsed = duration_cast<milliseconds>(steady_clock::now() -
-                                                     edge_clock_anchor_steady_);
+    const auto elapsed = duration_cast<milliseconds>(steady_clock::now() - edge_clock_anchor_steady_);
     if (elapsed.count() < 0) {
         return std::nullopt;
     }
-    return drone::security::read_peer_clock_holdover(
-        edge_clock_anchor_ms_, static_cast<uint64_t>(elapsed.count()),
-        packet_auth_config_.clock_holdover);
+    const auto elapsed_ms = static_cast<uint64_t>(elapsed.count());
+    const auto& policy = packet_auth_config_.clock_holdover;
+    return drone::security::read_peer_clock_holdover(edge_clock_anchor_ms_, elapsed_ms, policy);
 }
 
 bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {

@@ -168,7 +168,7 @@ void SwarmStateCache::configure_freshness(SwarmCacheFreshnessPolicy policy) {
 }
 
 bool SwarmStateCache::configure_replay_ledger(const std::string& path, bool initialize_new,
-                                            std::string_view integrity_key) {
+                                             std::string_view integrity_key) {
     std::lock_guard lock(mutex_);
     if (replay_journal_.peer_count() != 0u || !peers_.empty()) {
         // Activating durability after admission would miss historical packets,

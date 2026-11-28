@@ -1457,8 +1457,8 @@ TEST(PeerPacketAuth, BoundedHoldoverRejectsExhaustionAndTimestampOverflow) {
     EXPECT_EQ(reading.uncertainty_ms, 500u);
     EXPECT_FALSE(read_peer_clock_holdover(10000, 4000001, policy).has_value());
     EXPECT_FALSE(read_peer_clock_holdover(10000, 7200001, policy).has_value());
-    EXPECT_FALSE(read_peer_clock_holdover(std::numeric_limits<uint64_t>::max(), 1, policy)
-                     .has_value());
+    const auto maximum = std::numeric_limits<uint64_t>::max();
+    EXPECT_FALSE(read_peer_clock_holdover(maximum, 1, policy).has_value());
     auto cfg = auth_config();
     cfg.clock_holdover = policy;
     EXPECT_TRUE(validatePacketAuthConfig(cfg).accepted());
@@ -1496,8 +1496,8 @@ TEST(PeerPacketAuth, SyntheticClockDriftSensitivity) {
         size_t attempts = 0;
         for (uint64_t elapsed = 0; elapsed <= mission; elapsed += interval) {
             const auto offset = static_cast<int64_t>(elapsed) * ppm / 1000000;
-            const auto timestamp = static_cast<uint64_t>(
-                static_cast<int64_t>(anchor + elapsed) + offset);
+            const auto signed_timestamp = static_cast<int64_t>(anchor + elapsed) + offset;
+            const auto timestamp = static_cast<uint64_t>(signed_timestamp);
             auto packet = heartbeat(7, timestamp, static_cast<uint32_t>(attempts + 1u));
             packet.ttl_ms = 1000;
             ASSERT_TRUE(signPacket(packet, cfg).accepted());
@@ -1508,10 +1508,9 @@ TEST(PeerPacketAuth, SyntheticClockDriftSensitivity) {
                 ++unavailable;
             } else {
                 const auto reading = holdover.value_or(PeerClockReading{});
-                bounded += verifyPacket(packet, cfg, reading.timestamp_ms, std::nullopt,
-                                        reading.uncertainty_ms).accepted()
-                               ? 1u
-                               : 0u;
+                const auto result = verifyPacket(packet, cfg, reading.timestamp_ms, std::nullopt,
+                                                 reading.uncertainty_ms);
+                bounded += result.accepted() ? 1u : 0u;
             }
             ++attempts;
         }
@@ -1588,9 +1587,8 @@ TEST(SwarmStateCache, InProcessLedgerAdmissionLatencySamples) {
     const auto directory = std::filesystem::temp_directory_path();
     const std::array<const char*, 3> modes = {"volatile", "journal_v1", "journal_v2"};
     for (size_t mode = 0; mode < modes.size(); ++mode) {
-        const auto path =
-            directory / ("uav-ledger-bench-" + std::to_string(timestamp) + "-" +
-                         std::to_string(mode) + ".log");
+        const auto prefix = "uav-ledger-bench-" + std::to_string(timestamp) + "-";
+        const auto path = directory / (prefix + std::to_string(mode) + ".log");
         std::vector<uint64_t> durations;
         durations.reserve(samples);
         {
