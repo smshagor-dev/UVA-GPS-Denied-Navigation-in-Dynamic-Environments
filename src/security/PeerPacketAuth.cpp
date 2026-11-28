@@ -406,6 +406,11 @@ std::array<uint8_t, 32> canonicalPayloadHash(const drone::swarm::EdgePeerPacket&
 }
 
 PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config) {
+    if ((!config.replay_ledger_integrity_key.empty() &&
+         (config.replay_ledger_path.empty() || config.replay_ledger_integrity_key.size() < 32u)) ||
+        (config.initialize_new_replay_ledger && config.replay_ledger_path.empty())) {
+        return outcome(PacketAuthResult::REJECTED, "invalid replay journal policy");
+    }
     const bool per_node = config.mode == AuthMode::PER_NODE_HMAC_SHA256;
     if ((config.derive_per_node_epoch_keys && !per_node) ||
         (config.previous_epoch_accept_until_ms.has_value() &&
