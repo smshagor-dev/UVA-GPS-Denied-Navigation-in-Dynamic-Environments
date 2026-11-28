@@ -1,6 +1,7 @@
 #pragma once
 
 #include "swarm/EdgePeerProtocol.hpp"
+#include "security/PeerClockHoldover.hpp"
 
 #include <array>
 #include <cstdint>
@@ -44,6 +45,7 @@ struct PacketAuthConfig {
     uint64_t trust_epoch{1};
     uint64_t max_clock_skew_ms{2000};
     uint32_t max_packet_ttl_ms{5000};
+    PeerClockHoldoverPolicy clock_holdover{};
     std::string shared_secret{};
     std::string shared_secret_env{"DRONE_SWARM_SECRET"};
     // Strict per-node HMAC mode requires a local signing identity and a distinct
@@ -107,6 +109,7 @@ validateNonceOrSequence(const drone::swarm::EdgePeerPacket& packet,
                                            const PacketAuthConfig& config);
 [[nodiscard]] PacketAuthOutcome
 verifyPacket(const drone::swarm::EdgePeerPacket& packet, const PacketAuthConfig& config,
-             uint64_t now_ms, std::optional<uint32_t> last_sequence_number = std::nullopt);
+             uint64_t now_ms, std::optional<uint32_t> last_sequence_number = std::nullopt,
+             uint64_t receiver_uncertainty_ms = 0u);
 
 } // namespace drone::security
