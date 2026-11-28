@@ -8,6 +8,7 @@ from scripts.peer_replay_scenario_study import (
     expected_window_decisions,
     generate,
     study,
+    timed_reference,
 )
 from scripts.peer_replay_trace_analysis import Event, analyze
 
@@ -41,6 +42,25 @@ class FanetReplayScenarioTests(unittest.TestCase):
             ),
             [True, True, False, True],
         )
+
+    def test_timed_reference_rejects_stale_before_replay_mutation(self):
+        sent = [Event(7, 1, 1, 1000, 2), Event(7, 1, 2, 5000, 3)]
+        received = [
+            Event(7, 1, 1, 4000, 2),
+            Event(7, 1, 1, 4001, 3),
+            Event(7, 1, 2, 5000, 4),
+            Event(7, 1, 2, 5001, 5),
+        ]
+        _, fresh, accepted = timed_reference(sent, received)
+        self.assertEqual(fresh, [True, False, True, True])
+        self.assertEqual(accepted, [True, False, True, False])
+
+    def test_timed_reference_does_not_consume_rejected_sequence(self):
+        sent = [Event(7, 1, 1, 5000, 2)]
+        received = [Event(7, 1, 1, 2999, 2), Event(7, 1, 1, 3000, 3)]
+        _, fresh, accepted = timed_reference(sent, received)
+        self.assertEqual(fresh, [False, True])
+        self.assertEqual(accepted, [False, True])
 
     def test_bootstrap_is_repeatable_and_ordered(self):
         values = [0.01, 0.02, 0.04, 0.10]
