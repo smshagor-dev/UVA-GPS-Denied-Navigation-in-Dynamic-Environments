@@ -870,6 +870,12 @@ std::vector<uint8_t> V2XMeshNetwork::build_heartbeat_payload() const {
 }
 
 bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {
+    if (packet.sequence_number == 0u) {
+        if (logger_) {
+            logger_->warn("V2X outbound edge sequence exhausted; provision a new epoch before restart");
+        }
+        return false;
+    }
     EdgeSerializationMode mode;
     {
         std::lock_guard lock(edge_serialization_metrics_mutex_);
@@ -877,6 +883,10 @@ bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {
     }
     EdgeSerializationMetrics metrics;
     auto signed_packet = packet;
+    if (packet_auth_config_.derive_per_node_epoch_keys) {
+        // The configured packet-key epoch is distinct from firmware/telemetry state.
+        signed_packet.trust_epoch = packet_auth_config_.trust_epoch;
+    }
     const auto auth = drone::security::signPacket(signed_packet, packet_auth_config_);
     {
         std::lock_guard lock(edge_serialization_metrics_mutex_);
@@ -938,7 +948,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_heartbeat_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = edge_state.trust_epoch;
     packet.source = edge_state.source;
     packet.ttl_ms = 900;
@@ -965,7 +975,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_pose_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = local_edge_state_.trust_epoch;
     packet.source = local_edge_state_.source;
     packet.ttl_ms = 700;
@@ -987,7 +997,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_health_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = local_edge_state_.trust_epoch;
     packet.source = local_edge_state_.source;
     packet.ttl_ms = 1000;
@@ -1011,7 +1021,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_obstacle_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = local_edge_state_.trust_epoch;
     packet.source = local_edge_state_.source;
     packet.ttl_ms = 1200;
@@ -1034,7 +1044,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_threat_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = local_edge_state_.trust_epoch;
     packet.source = local_edge_state_.source;
     packet.ttl_ms = 1000;
@@ -1057,7 +1067,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_consensus_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = local_edge_state_.trust_epoch;
     packet.source = local_edge_state_.source;
     packet.ttl_ms = 1400;
@@ -1083,7 +1093,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_emergency_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = local_edge_state_.trust_epoch;
     packet.source = local_edge_state_.source;
     packet.ttl_ms = 1500;
@@ -1110,7 +1120,7 @@ EdgePeerPacket V2XMeshNetwork::build_edge_goodbye_packet() const {
         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                   std::chrono::system_clock::now().time_since_epoch())
                                   .count());
-    packet.sequence_number = ++last_edge_sequence_;
+    packet.sequence_number = reserve_edge_sequence(last_edge_sequence_);
     packet.trust_epoch = edge_state.trust_epoch;
     packet.source = edge_state.source;
     packet.ttl_ms = 500;
@@ -1123,12 +1133,20 @@ void V2XMeshNetwork::configure_security(SwarmSecurityConfig cfg) {
     security_ = std::make_unique<SwarmSecurityContext>(local_id_, std::move(cfg));
 }
 void V2XMeshNetwork::configure_packet_auth(drone::security::PacketAuthConfig cfg) {
+    if (running_.load() || packet_auth_configured_) {
+        throw std::logic_error("packet authentication configuration is startup-only");
+    }
+    const auto policy = drone::security::validatePacketAuthConfig(cfg);
+    if (!policy.accepted()) {
+        throw std::invalid_argument(policy.reason);
+    }
     if ((cfg.mode == drone::security::AuthMode::PER_NODE_HMAC_SHA256 ||
          cfg.mode == drone::security::AuthMode::MONOCYPHER_EDDSA_BLAKE2B) &&
         cfg.local_node_id != local_id_) {
         throw std::invalid_argument("per-node signing identity must match local UAV ID");
     }
     packet_auth_config_ = std::move(cfg);
+    packet_auth_configured_ = true;
     edge_state_cache_.configure_freshness(
         {packet_auth_config_.max_clock_skew_ms, packet_auth_config_.max_packet_ttl_ms});
     if (!packet_auth_config_.replay_ledger_path.empty()) {
