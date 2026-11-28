@@ -47,6 +47,7 @@
 #include <iomanip>
 #include <mutex>
 #include <sstream>
+#include <stdexcept>
 #include <tuple>
 #include <string_view>
 #include <vector>
@@ -173,7 +174,11 @@ void apply_edge_protocol_config(NodeConfig& cfg) {
         cfg.edge_serialization_mode = *mode;
     }
     if (const auto mode = drone::utils::simple_json::extract_string(content, "mode")) {
-        cfg.edge_auth.mode = drone::security::parse_auth_mode(*mode).value_or(cfg.edge_auth.mode);
+        const auto parsed_mode = drone::security::parse_auth_mode(*mode);
+        if (!parsed_mode.has_value()) {
+            throw std::invalid_argument("unknown configured edge authentication mode");
+        }
+        cfg.edge_auth.mode = *parsed_mode;
     }
     if (const auto allow =
             drone::utils::simple_json::extract_bool(content, "allow_unsigned_in_simulation")) {
@@ -351,7 +356,11 @@ void apply_env_overrides(NodeConfig& cfg) {
         cfg.edge_serialization_mode = *value;
     }
     if (const auto value = env_var("DRONE_EDGE_AUTH_MODE")) {
-        cfg.edge_auth.mode = drone::security::parse_auth_mode(*value).value_or(cfg.edge_auth.mode);
+        const auto parsed_mode = drone::security::parse_auth_mode(*value);
+        if (!parsed_mode.has_value()) {
+            throw std::invalid_argument("unknown DRONE_EDGE_AUTH_MODE");
+        }
+        cfg.edge_auth.mode = *parsed_mode;
     }
 }
 
@@ -1206,7 +1215,7 @@ int run_main(int argc, char** argv) {
                          [](unsigned char ch) { return std::isxdigit(ch) != 0; }) ||
             std::all_of(journal_key->begin(), journal_key->end(),
                         [](char ch) { return ch == '0'; })) {
-            spdlog::error("DRONE_EDGE_REPLAY_LEDGER_KEY requires 64 nonzero hex characters");
+            spdlog::error("DRONE_EDGE_REPLAY_LEDGER_KEY requires 64 hex characters and a nonzero key");
             return 1;
         }
         edge_auth_cfg.replay_ledger_integrity_key = *journal_key;
