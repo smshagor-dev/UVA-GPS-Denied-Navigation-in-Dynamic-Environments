@@ -6,6 +6,7 @@
 #include <cctype>
 #include <charconv>
 #include <istream>
+#include <limits>
 #include <cstdlib>
 #include <iomanip>
 #include <sstream>
@@ -405,6 +406,11 @@ std::array<uint8_t, 32> canonicalPayloadHash(const drone::swarm::EdgePeerPacket&
 }
 
 PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config) {
+    if (config.clock_holdover.max_elapsed_ms != 0u &&
+        (!valid_holdover_policy(config.clock_holdover) ||
+         config.clock_holdover.max_uncertainty_ms > config.max_clock_skew_ms)) {
+        return outcome(PacketAuthResult::REJECTED, "invalid clock holdover policy");
+    }
     if ((!config.replay_ledger_integrity_key.empty() &&
          (config.replay_ledger_path.empty() || config.replay_ledger_integrity_key.size() < 32u)) ||
         (config.initialize_new_replay_ledger && config.replay_ledger_path.empty())) {
@@ -609,7 +615,8 @@ PacketAuthOutcome signPacket(drone::swarm::EdgePeerPacket& packet, const PacketA
 
 PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
                                const PacketAuthConfig& config, uint64_t now_ms,
-                               std::optional<uint32_t> last_sequence_number) {
+                               std::optional<uint32_t> last_sequence_number,
+                               uint64_t receiver_uncertainty_ms) {
     if (config.mode == AuthMode::PQC_HYBRID_PLACEHOLDER) {
         return outcome(PacketAuthResult::UNSUPPORTED,
                        "PQC hybrid auth is roadmap-only in this build.");
@@ -618,6 +625,12 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::UNSUPPORTED,
                        "Ed25519 auth is placeholder-only in this build.");
     }
+    // Require freshness throughout the receiver time uncertainty interval.
+    if (receiver_uncertainty_ms > config.max_clock_skew_ms ||
+        receiver_uncertainty_ms > std::numeric_limits<uint64_t>::max() - now_ms) {
+        return outcome(PacketAuthResult::REJECTED, "receiver clock uncertainty outside budget");
+    }
+    const auto skew = config.max_clock_skew_ms - receiver_uncertainty_ms;
     // Time and TTL have different roles: TTL never expands the permitted future clock skew.
     // Subtractions avoid unsigned overflow near the end of the timestamp space.
     if (packet.ttl_ms == 0 || config.max_packet_ttl_ms == 0 ||
@@ -625,19 +638,18 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::INVALID_TTL, "packet TTL outside configured bounds");
     }
     if (packet.timestamp_ms > now_ms) {
-        if (packet.timestamp_ms - now_ms > config.max_clock_skew_ms) {
+        if (packet.timestamp_ms - now_ms > skew) {
             return outcome(PacketAuthResult::FUTURE_TIMESTAMP,
                            "packet timestamp exceeds future clock skew");
         }
     } else {
         const auto elapsed = now_ms - packet.timestamp_ms;
-        if (elapsed > config.max_clock_skew_ms &&
-            elapsed - config.max_clock_skew_ms > packet.ttl_ms) {
+        if (elapsed > skew && elapsed - skew > packet.ttl_ms) {
             return outcome(PacketAuthResult::STALE_TIMESTAMP,
                            "packet timestamp exceeds TTL and clock skew");
         }
     }
-    if (auto epoch = validateTrustEpoch(packet, config, now_ms); !epoch.accepted()) {
+    if (auto epoch = validateTrustEpoch(packet, config, now_ms + receiver_uncertainty_ms); !epoch.accepted()) {
         return epoch;
     }
     // Revocation is meaningful only when different senders have separate
