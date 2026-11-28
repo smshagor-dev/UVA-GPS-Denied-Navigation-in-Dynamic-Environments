@@ -29,6 +29,39 @@ struct ReplayLedgerRecord {
     uint64_t bitmap{1u};
 };
 
+enum class ReplaySequenceDecision : uint8_t {
+    advance,
+    reorder,
+    duplicate,
+    outside_window,
+};
+
+struct ReplayWindowUpdate {
+    ReplaySequenceDecision decision;
+    uint64_t bitmap;
+};
+
+// Pure production bitmap decision; callers commit the result under the cache mutex.
+[[nodiscard]] inline ReplayWindowUpdate classify_replay_sequence(const ReplayLedgerRecord& old,
+                                                                uint32_t sequence) {
+    constexpr uint32_t window_size = 64u;
+    if (sequence > old.highest_sequence) {
+        const auto advance = sequence - old.highest_sequence;
+        const auto bitmap =
+            advance >= window_size ? uint64_t{1} : (old.bitmap << advance) | uint64_t{1};
+        return {ReplaySequenceDecision::advance, bitmap};
+    }
+    const auto distance = old.highest_sequence - sequence;
+    if (distance >= window_size) {
+        return {ReplaySequenceDecision::outside_window, old.bitmap};
+    }
+    const auto mask = uint64_t{1} << distance;
+    if ((old.bitmap & mask) != 0u) {
+        return {ReplaySequenceDecision::duplicate, old.bitmap};
+    }
+    return {ReplaySequenceDecision::reorder, old.bitmap | mask};
+}
+
 // Replay ledger: volatile by default, with an optional durable journal on trusted storage.
 // All callers synchronize access externally. Malformed/torn writes fail closed.
 class ReplayJournal {
