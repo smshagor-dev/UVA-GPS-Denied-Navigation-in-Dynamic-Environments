@@ -134,9 +134,7 @@ def timed_reference(sent, received, ttl_ms=1000, skew_ms=2000):
         for event in received
     ]
     window = iter(
-        expected_window_decisions(
-            [event for event, ok in zip(received, fresh) if ok]
-        )
+        expected_window_decisions([event for event, ok in zip(received, fresh) if ok])
     )
     accepted = [next(window) if ok else False for ok in fresh]
     return timestamps, fresh, accepted

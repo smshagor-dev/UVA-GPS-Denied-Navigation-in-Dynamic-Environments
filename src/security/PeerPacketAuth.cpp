@@ -281,7 +281,8 @@ std::vector<uint8_t> canonical_bytes(const drone::swarm::EdgePeerPacket& packet)
 // Domain-separated info binds the sender and epoch with fixed-width big-endian fields.
 using drone::swarm::EdgePeerPacket;
 
-HmacDigest per_node_mac(std::string_view root, const EdgePeerPacket& packet, bool derive_epoch_key) {
+HmacDigest per_node_mac(std::string_view root, const EdgePeerPacket& packet,
+                        bool derive_epoch_key) {
     const auto bytes = canonical_bytes(packet);
     if (!derive_epoch_key) {
         return hmac_sha256_bytes(root, bytes);

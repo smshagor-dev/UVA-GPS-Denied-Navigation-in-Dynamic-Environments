@@ -716,7 +716,8 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
         return;
     }
 
-    const auto observed = edge_state_cache_.observe_packet(parsed.packet, now_ms, msg.payload.size());
+    const auto observed =
+        edge_state_cache_.observe_packet(parsed.packet, now_ms, msg.payload.size());
     if (!observed.accepted) {
         if (logger_) {
             logger_->warn("V2X edge packet rejected from {}: {}", msg.src_id, observed.reason);

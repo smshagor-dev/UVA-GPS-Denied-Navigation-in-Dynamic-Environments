@@ -88,7 +88,9 @@ def build(reports: Path, scenario: Path, output: Path) -> None:
     revision = git("rev-parse", "HEAD").decode().strip()
     if os.environ.get("GITHUB_SHA", revision) != revision:
         raise ValueError("CI revision differs from checkout")
-    files = {f"results/{name}": (reports / name).read_bytes() for name in REQUIRED_REPORTS}
+    files = {
+        f"results/{name}": (reports / name).read_bytes() for name in REQUIRED_REPORTS
+    }
     environment = files["results/admission-environment.txt"].decode()
     if not environment.splitlines() or environment.splitlines()[0] != revision:
         raise ValueError("native evidence checkout does not match package source")
@@ -149,7 +151,9 @@ def build(reports: Path, scenario: Path, output: Path) -> None:
     with zipfile.ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError("corrupt evidence archive")
-        with zipfile.ZipFile(io.BytesIO(archive.read(f"source/source-{revision}.zip"))) as source:
+        with zipfile.ZipFile(
+            io.BytesIO(archive.read(f"source/source-{revision}.zip"))
+        ) as source:
             if source.testzip() is not None:
                 raise ValueError("corrupt source archive")
     print(f"Evidence bundle: {output} ({revision})")

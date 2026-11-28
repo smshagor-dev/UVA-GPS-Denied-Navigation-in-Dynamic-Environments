@@ -167,7 +167,8 @@ void SwarmStateCache::configure_freshness(SwarmCacheFreshnessPolicy policy) {
     config_.maximum_authenticated_ttl_ms = policy.max_authenticated_ttl_ms;
 }
 
-bool SwarmStateCache::configure_replay_ledger(const std::string& p, bool init, std::string_view key) {
+bool SwarmStateCache::configure_replay_ledger(const std::string& p, bool init,
+                                              std::string_view key) {
     std::lock_guard lock(mutex_);
     if (replay_journal_.peer_count() != 0u || !peers_.empty()) {
         // Activating durability after admission would miss historical packets,
