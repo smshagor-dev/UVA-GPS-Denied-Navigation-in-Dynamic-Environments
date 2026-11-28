@@ -25,7 +25,6 @@ SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket&
         return result;
     }
 
-    constexpr uint32_t replay_window_size = 64u;
     const auto existing = peers_.find(packet.sender_id);
     std::optional<ReplayLedgerRecord> old;
     if (const auto* saved = replay_journal_.find(packet.sender_id); saved != nullptr) {
@@ -48,25 +47,17 @@ SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket&
             return result;
         }
         if (packet.trust_epoch == previous.epoch) {
-            if (packet.sequence_number > previous.highest_sequence) {
-                const uint32_t advance = packet.sequence_number - previous.highest_sequence;
-                next_replay_bitmap = advance >= replay_window_size
-                                         ? uint64_t{1}
-                                         : (previous.bitmap << advance) | uint64_t{1};
-            } else {
-                const uint32_t distance = previous.highest_sequence - packet.sequence_number;
-                if (distance >= replay_window_size) {
-                    result.reason = "sequence outside replay window";
-                    return result;
-                }
-                const uint64_t mask = uint64_t{1} << distance;
-                if ((previous.bitmap & mask) != 0u) {
-                    result.reason = "stale sequence number";
-                    return result;
-                }
-                next_replay_bitmap = previous.bitmap | mask;
-                reordered = true;
+            const auto update = classify_replay_sequence(previous, packet.sequence_number);
+            if (update.decision == ReplaySequenceDecision::outside_window) {
+                result.reason = "sequence outside replay window";
+                return result;
             }
+            if (update.decision == ReplaySequenceDecision::duplicate) {
+                result.reason = "stale sequence number";
+                return result;
+            }
+            next_replay_bitmap = update.bitmap;
+            reordered = update.decision == ReplaySequenceDecision::reorder;
         }
     }
 
