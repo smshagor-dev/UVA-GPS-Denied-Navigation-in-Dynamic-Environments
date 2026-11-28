@@ -24,7 +24,7 @@ struct ReplayLedgerRecord {
     uint64_t bitmap{1u};
 };
 
-// A single-writer, append-only, durable replay journal on trusted local storage.
+// Replay ledger: volatile by default; optional single-writer append-only journal on trusted local storage.
 // All callers synchronize access externally. Malformed/torn writes fail closed.
 class ReplayJournal {
 public:
@@ -69,6 +69,8 @@ public:
 
     [[nodiscard]] bool persist(const ReplayLedgerRecord& record) {
         if (!enabled_) {
+            // Volatile mode retains replay history independently of presentation state.
+            records_[record.peer_id] = record;
             return true;
         }
         if (!healthy_) {
