@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <numeric>
 #include <sstream>
 #include <vector>
 #include <utility>
@@ -1233,8 +1234,8 @@ TEST(PeerPacketAuth, InProcessComponentLatencySamples) {
     auto cfg = auth_config();
     packet.auth_hook.clear();
     const auto data = serialize_edge_packet_cbor(packet);
-    constexpr size_t samples = 512;
-    std::array<std::vector<uint64_t>, 4> durations;
+    constexpr size_t samples = 10000;
+    std::array<std::vector<uint64_t>, 5> durations;
     for (auto& group : durations) {
         group.reserve(samples);
     }
@@ -1269,13 +1270,24 @@ TEST(PeerPacketAuth, InProcessComponentLatencySamples) {
         ASSERT_TRUE(verified.accepted());
         durations[3].push_back(static_cast<uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(finish - begin).count()));
+
+        const ReplayLedgerRecord replay{7, 1, 128, static_cast<uint64_t>(i) | 1u};
+        const auto seq = 64u + static_cast<uint32_t>(i % 66u);
+        begin = clock::now();
+        const auto decision = classify_replay_sequence(replay, seq);
+        finish = clock::now();
+        durations[4].push_back(static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(finish - begin).count()));
+        digest_sink ^= static_cast<uint8_t>(decision.bitmap);
     }
-    const std::array<const char*, 4> names = {"cbor_serialize", "hmac_sha256", "sign_path",
-                                              "verify_path"};
+    const std::array<const char*, 5> names = {"cbor_serialize", "hmac_sha256", "sign_path",
+                                              "verify_path", "bitmap_decision"};
     for (size_t i = 0; i < names.size(); ++i) {
         auto& values = durations[i];
         std::sort(values.begin(), values.end());
+        const auto sum = std::accumulate(values.begin(), values.end(), 0.0);
         std::cout << "[peer-auth-inprocess] " << names[i] << " n=" << values.size();
+        std::cout << " mean_ns=" << sum / static_cast<double>(values.size());
         std::cout << " p50_ns=" << values[values.size() / 2];
         std::cout << " p95_ns=" << values[values.size() * 95 / 100];
         std::cout << " p99_ns=" << values[values.size() * 99 / 100];
@@ -1283,6 +1295,75 @@ TEST(PeerPacketAuth, InProcessComponentLatencySamples) {
     }
     std::cout << "[peer-auth-inprocess] canonical_cbor_bytes=" << data.size()
               << " digest_sink=" << static_cast<unsigned>(digest_sink) << "\n";
+}
+
+TEST(PeerPacketAuth, SerializedAuthenticationOverheadByPacketType) {
+    auto cfg = auth_config();
+    const std::array<EdgePeerPacket, 4> packets = {
+        heartbeat(7, 1000, 1), obstacle_digest(7, 1000, 2),
+        consensus(7, 1000, 3, 1, ConsensusProposalType::NONE), emergency_corridor(7, 1000, 4)};
+    for (auto packet : packets) {
+        packet.auth_hook.clear();
+        const auto before = serialize_edge_packet_cbor(packet).size();
+        ASSERT_GT(before, 0u);
+        ASSERT_TRUE(signPacket(packet, cfg).accepted());
+        const auto wire = serialize_edge_packet_cbor(packet);
+        const auto after = wire.size();
+        ASSERT_GT(after, before);
+        const auto parsed = parse_edge_packet_cbor(wire);
+        ASSERT_TRUE(parsed.ok);
+        ASSERT_TRUE(verifyPacket(parsed.packet, cfg, 1000).accepted());
+        const double ratio = static_cast<double>(after - before) / static_cast<double>(before);
+        std::cout << "[peer-auth-wire] type=" << to_string(packet.packet_type);
+        std::cout << " unsigned_bytes=" << before << " signed_bytes=" << after;
+        std::cout << " added_bytes=" << after - before << " eta_auth=" << ratio << '\n';
+    }
+}
+
+TEST(SwarmStateCache, InProcessLedgerAdmissionLatencySamples) {
+    constexpr uint32_t samples = 10000;
+    const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto directory = std::filesystem::temp_directory_path();
+    const std::array<const char*, 3> modes = {"volatile", "journal_v1", "journal_v2"};
+    for (size_t mode = 0; mode < modes.size(); ++mode) {
+        const auto path =
+            directory / ("uav-ledger-bench-" + std::to_string(timestamp) + "-" +
+                         std::to_string(mode) + ".log");
+        std::vector<uint64_t> durations;
+        durations.reserve(samples);
+        {
+            SwarmStateCache cache;
+            if (mode != 0u) {
+                const auto key = mode == 2u ? std::string(32, 'k') : std::string{};
+                ASSERT_TRUE(cache.configure_replay_ledger(path.string(), true, key));
+            }
+            auto cfg = auth_config();
+            cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+            for (uint32_t sequence = 1; sequence <= samples; ++sequence) {
+                auto packet = heartbeat(7, 1000, sequence);
+                ASSERT_TRUE(signPacket(packet, cfg).accepted());
+                ASSERT_TRUE(verifyPacket(packet, cfg, 1000).accepted());
+                const auto begin = std::chrono::steady_clock::now();
+                const auto admission = cache.observe_packet(packet, 1000);
+                const auto end = std::chrono::steady_clock::now();
+                ASSERT_TRUE(admission.accepted);
+                const auto ns =
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();
+                durations.push_back(static_cast<uint64_t>(ns));
+            }
+            EXPECT_EQ(cache.last_sequence_number(7).value_or(0), samples);
+        }
+        std::sort(durations.begin(), durations.end());
+        const auto sum = std::accumulate(durations.begin(), durations.end(), 0.0);
+        std::cout << "[peer-ledger-inprocess] mode=" << modes[mode] << " n=" << durations.size();
+        std::cout << " mean_ns=" << sum / static_cast<double>(durations.size());
+        std::cout << " p50_ns=" << durations[durations.size() / 2];
+        std::cout << " p95_ns=" << durations[durations.size() * 95 / 100];
+        std::cout << " p99_ns=" << durations[durations.size() * 99 / 100];
+        std::cout << " min_ns=" << durations.front() << " max_ns=" << durations.back() << '\n';
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+    }
 }
 
 TEST(PeerPacketAuth, PqcPlaceholderReturnsUnsupported) {
