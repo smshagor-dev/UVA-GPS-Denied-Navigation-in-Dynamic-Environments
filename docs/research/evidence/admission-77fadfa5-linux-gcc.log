@@ -1,0 +1,1458 @@
+# Raw focused native execution excerpt
+# Source: GitHub Actions run 46175916803, job 141074446161
+# PR branch head: 77fadfa5e1d9ad05b7eaafc1baf571912536d314
+# Actual checkout: 6828eefb2528f1302d1ea278f0d10f58dd60807b
+# This is the earlier Phase 1 run, not the current benchmark revision.
+# Original timestamped execution lines follow.
+2026-11-28T18:33:13.5026899Z [36;1m  echo "command=ctest --preset validation-linux-gcc -V -R ^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]"[0m
+2026-11-28T18:33:13.5027321Z [36;1m} > "${evidence}/admission-environment.txt"[0m
+2026-11-28T18:33:13.5027607Z [36;1mctest --preset validation-linux-gcc -V \[0m
+2026-11-28T18:33:13.5027893Z [36;1m  -R '^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]' \[0m
+2026-11-28T18:33:13.5028239Z [36;1m  --no-tests=error --output-junit "${evidence}/admission-junit.xml" \[0m
+2026-11-28T18:33:13.5028547Z [36;1m  2>&1 | tee "${evidence}/admission-execution.log"[0m
+2026-11-28T18:33:13.5051069Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-11-28T18:33:13.5051312Z ##[endgroup]
+2026-11-28T18:33:13.5086324Z + evidence=/home/runner/work/_temp/ctest-linux-gcc-validation
+2026-11-28T18:33:13.5086715Z + mkdir -p /home/runner/work/_temp/ctest-linux-gcc-validation
+2026-11-28T18:33:13.5095077Z + git rev-parse HEAD
+2026-11-28T18:33:13.5106823Z + git log -1 --format=%P
+2026-11-28T18:33:13.5118394Z + uname -a
+2026-11-28T18:33:13.5125029Z + g++ --version
+2026-11-28T18:33:13.5133474Z + cmake --version
+2026-11-28T18:33:13.5147941Z + lscpu
+2026-11-28T18:33:13.5522417Z + echo preset=validation-linux-gcc
+2026-11-28T18:33:13.5522884Z + echo 'command=ctest --preset validation-linux-gcc -V -R ^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]'
+2026-11-28T18:33:13.5525669Z + ctest --preset validation-linux-gcc -V -R '^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]' --no-tests=error --output-junit /home/runner/work/_temp/ctest-linux-gcc-validation/admission-junit.xml
+2026-11-28T18:33:13.5526576Z + tee /home/runner/work/_temp/ctest-linux-gcc-validation/admission-execution.log
+2026-11-28T18:33:13.5546853Z UpdateCTestConfiguration  from :/home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/DartConfiguration.tcl
+2026-11-28T18:33:13.5548099Z UpdateCTestConfiguration  from :/home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/DartConfiguration.tcl
+2026-11-28T18:33:13.5549129Z Test project /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc
+2026-11-28T18:33:13.5549681Z Constructing a list of tests
+2026-11-28T18:33:13.5613739Z Done constructing a list of tests
+2026-11-28T18:33:13.5614872Z Updating test list for fixtures
+2026-11-28T18:33:13.5615180Z Added 0 tests to meet fixture requirements
+2026-11-28T18:33:13.5619201Z Checking test dependency graph...
+2026-11-28T18:33:13.5619445Z Checking test dependency graph end
+2026-11-28T18:33:13.5619917Z test 242
+2026-11-28T18:33:13.5620160Z       Start 242: EdgePeerProtocol.ValidHeartbeatParse
+2026-11-28T18:33:13.5621796Z 
+2026-11-28T18:33:13.5623322Z 242: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.ValidHeartbeatParse" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5625260Z 242: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5626098Z 242: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5633623Z 242: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5634339Z 242: Note: Google Test filter = EdgePeerProtocol.ValidHeartbeatParse
+2026-11-28T18:33:13.5634617Z 242: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5634853Z 242: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5635079Z 242: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5635319Z 242: [ RUN      ] EdgePeerProtocol.ValidHeartbeatParse
+2026-11-28T18:33:13.5641308Z 242: [       OK ] EdgePeerProtocol.ValidHeartbeatParse (0 ms)
+2026-11-28T18:33:13.5641585Z 242: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5641803Z 242: 
+2026-11-28T18:33:13.5642123Z 242: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5642412Z 242: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5642701Z 242: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5643265Z  1/70 Test #242: EdgePeerProtocol.ValidHeartbeatParse .......................................   Passed    0.00 sec
+2026-11-28T18:33:13.5643768Z test 243
+2026-11-28T18:33:13.5644057Z       Start 243: EdgePeerProtocol.JsonEncodeDecodeGenericMode
+2026-11-28T18:33:13.5644322Z 
+2026-11-28T18:33:13.5645233Z 243: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.JsonEncodeDecodeGenericMode" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5646438Z 243: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5647038Z 243: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5656835Z 243: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5657615Z 243: Note: Google Test filter = EdgePeerProtocol.JsonEncodeDecodeGenericMode
+2026-11-28T18:33:13.5657920Z 243: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5658149Z 243: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5658380Z 243: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5658640Z 243: [ RUN      ] EdgePeerProtocol.JsonEncodeDecodeGenericMode
+2026-11-28T18:33:13.5664631Z 243: [       OK ] EdgePeerProtocol.JsonEncodeDecodeGenericMode (0 ms)
+2026-11-28T18:33:13.5664937Z 243: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5665161Z 243: 
+2026-11-28T18:33:13.5665337Z 243: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5665648Z 243: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5665952Z 243: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5666433Z  2/70 Test #243: EdgePeerProtocol.JsonEncodeDecodeGenericMode ...............................   Passed    0.00 sec
+2026-11-28T18:33:13.5666972Z test 244
+2026-11-28T18:33:13.5667246Z       Start 244: EdgePeerProtocol.CborEncodeDecodeHeartbeat
+2026-11-28T18:33:13.5667493Z 
+2026-11-28T18:33:13.5668343Z 244: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.CborEncodeDecodeHeartbeat" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5669633Z 244: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5670254Z 244: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5679122Z 244: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5679871Z 244: Note: Google Test filter = EdgePeerProtocol.CborEncodeDecodeHeartbeat
+2026-11-28T18:33:13.5680160Z 244: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5680391Z 244: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5680617Z 244: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5680871Z 244: [ RUN      ] EdgePeerProtocol.CborEncodeDecodeHeartbeat
+2026-11-28T18:33:13.5681161Z 244: [       OK ] EdgePeerProtocol.CborEncodeDecodeHeartbeat (0 ms)
+2026-11-28T18:33:13.5681449Z 244: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5681663Z 244: 
+2026-11-28T18:33:13.5681831Z 244: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5682222Z 244: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5682447Z 244: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5684948Z  3/70 Test #244: EdgePeerProtocol.CborEncodeDecodeHeartbeat .................................   Passed    0.00 sec
+2026-11-28T18:33:13.5685309Z test 245
+2026-11-28T18:33:13.5685499Z       Start 245: EdgePeerProtocol.MalformedCborRejected
+2026-11-28T18:33:13.5685669Z 
+2026-11-28T18:33:13.5686349Z 245: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.MalformedCborRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5687681Z 245: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5688551Z 245: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5695666Z 245: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5696764Z 245: Note: Google Test filter = EdgePeerProtocol.MalformedCborRejected
+2026-11-28T18:33:13.5697143Z 245: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5697453Z 245: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5697747Z 245: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5698028Z 245: [ RUN      ] EdgePeerProtocol.MalformedCborRejected
+2026-11-28T18:33:13.5698318Z 245: [       OK ] EdgePeerProtocol.MalformedCborRejected (0 ms)
+2026-11-28T18:33:13.5698651Z 245: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5698863Z 245: 
+2026-11-28T18:33:13.5699039Z 245: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5699274Z 245: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5699486Z 245: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5699803Z  4/70 Test #245: EdgePeerProtocol.MalformedCborRejected .....................................   Passed    0.00 sec
+2026-11-28T18:33:13.5700155Z test 246
+2026-11-28T18:33:13.5700448Z       Start 246: EdgePeerProtocol.CborPacketEquivalenceObstacleDigest
+2026-11-28T18:33:13.5700729Z 
+2026-11-28T18:33:13.5701855Z 246: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.CborPacketEquivalenceObstacleDigest" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5703296Z 246: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5704037Z 246: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5708611Z 246: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5709377Z 246: Note: Google Test filter = EdgePeerProtocol.CborPacketEquivalenceObstacleDigest
+2026-11-28T18:33:13.5709693Z 246: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5709920Z 246: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5710147Z 246: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5710422Z 246: [ RUN      ] EdgePeerProtocol.CborPacketEquivalenceObstacleDigest
+2026-11-28T18:33:13.5710774Z 246: [       OK ] EdgePeerProtocol.CborPacketEquivalenceObstacleDigest (0 ms)
+2026-11-28T18:33:13.5711093Z 246: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5711307Z 246: 
+2026-11-28T18:33:13.5711473Z 246: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5711715Z 246: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5713179Z 246: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5713610Z  5/70 Test #246: EdgePeerProtocol.CborPacketEquivalenceObstacleDigest .......................   Passed    0.00 sec
+2026-11-28T18:33:13.5714192Z test 247
+2026-11-28T18:33:13.5714458Z       Start 247: EdgePeerProtocol.SerializationModeSwitching
+2026-11-28T18:33:13.5714647Z 
+2026-11-28T18:33:13.5715350Z 247: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.SerializationModeSwitching" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5716531Z 247: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5717079Z 247: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5725888Z 247: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5726862Z 247: Note: Google Test filter = EdgePeerProtocol.SerializationModeSwitching
+2026-11-28T18:33:13.5727266Z 247: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5727563Z 247: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5727853Z 247: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5728187Z 247: [ RUN      ] EdgePeerProtocol.SerializationModeSwitching
+2026-11-28T18:33:13.5732982Z 247: [       OK ] EdgePeerProtocol.SerializationModeSwitching (0 ms)
+2026-11-28T18:33:13.5733447Z 247: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5733747Z 247: 
+2026-11-28T18:33:13.5733929Z 247: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5734183Z 247: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5734465Z 247: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5734840Z  6/70 Test #247: EdgePeerProtocol.SerializationModeSwitching ................................   Passed    0.00 sec
+2026-11-28T18:33:13.5735290Z test 248
+2026-11-28T18:33:13.5735523Z       Start 248: EdgePeerProtocol.CborBoundedPacketEnforcement
+2026-11-28T18:33:13.5735705Z 
+2026-11-28T18:33:13.5736658Z 248: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.CborBoundedPacketEnforcement" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5738141Z 248: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5738878Z 248: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5748592Z 248: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5749489Z 248: Note: Google Test filter = EdgePeerProtocol.CborBoundedPacketEnforcement
+2026-11-28T18:33:13.5749873Z 248: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5750159Z 248: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5750454Z 248: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5750793Z 248: [ RUN      ] EdgePeerProtocol.CborBoundedPacketEnforcement
+2026-11-28T18:33:13.5751195Z 248: [       OK ] EdgePeerProtocol.CborBoundedPacketEnforcement (0 ms)
+2026-11-28T18:33:13.5751513Z 248: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5751726Z 248: 
+2026-11-28T18:33:13.5752037Z 248: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5752299Z 248: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5752516Z 248: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5752851Z  7/70 Test #248: EdgePeerProtocol.CborBoundedPacketEnforcement ..............................   Passed    0.00 sec
+2026-11-28T18:33:13.5753197Z test 249
+2026-11-28T18:33:13.5753402Z       Start 249: EdgePeerProtocol.CborStalePacketRejectedByCache
+2026-11-28T18:33:13.5753589Z 
+2026-11-28T18:33:13.5754280Z 249: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.CborStalePacketRejectedByCache" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5755443Z 249: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5755996Z 249: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5762152Z 249: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5763050Z 249: Note: Google Test filter = EdgePeerProtocol.CborStalePacketRejectedByCache
+2026-11-28T18:33:13.5763414Z 249: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5763646Z 249: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5763876Z 249: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5764164Z 249: [ RUN      ] EdgePeerProtocol.CborStalePacketRejectedByCache
+2026-11-28T18:33:13.5764560Z 249: [       OK ] EdgePeerProtocol.CborStalePacketRejectedByCache (0 ms)
+2026-11-28T18:33:13.5764954Z 249: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5765183Z 249: 
+2026-11-28T18:33:13.5765352Z 249: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5765642Z 249: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5765862Z 249: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5766207Z  8/70 Test #249: EdgePeerProtocol.CborStalePacketRejectedByCache ............................   Passed    0.00 sec
+2026-11-28T18:33:13.5766564Z test 250
+2026-11-28T18:33:13.5766758Z       Start 250: EdgePeerProtocol.MalformedPacketRejected
+2026-11-28T18:33:13.5766925Z 
+2026-11-28T18:33:13.5767621Z 250: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.MalformedPacketRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5768783Z 250: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5769454Z 250: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5775995Z 250: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5776900Z 250: Note: Google Test filter = EdgePeerProtocol.MalformedPacketRejected
+2026-11-28T18:33:13.5777226Z 250: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5777454Z 250: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5777678Z 250: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5777944Z 250: [ RUN      ] EdgePeerProtocol.MalformedPacketRejected
+2026-11-28T18:33:13.5778303Z 250: [       OK ] EdgePeerProtocol.MalformedPacketRejected (0 ms)
+2026-11-28T18:33:13.5778596Z 250: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5778817Z 250: 
+2026-11-28T18:33:13.5779006Z 250: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5779308Z 250: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5779550Z 250: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5779885Z  9/70 Test #250: EdgePeerProtocol.MalformedPacketRejected ...................................   Passed    0.00 sec
+2026-11-28T18:33:13.5780223Z test 251
+2026-11-28T18:33:13.5780419Z       Start 251: EdgePeerProtocol.JsonVsCborBenchmarkSamples
+2026-11-28T18:33:13.5780596Z 
+2026-11-28T18:33:13.5781278Z 251: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.JsonVsCborBenchmarkSamples" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5782603Z 251: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5783174Z 251: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5789102Z 251: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5789829Z 251: Note: Google Test filter = EdgePeerProtocol.JsonVsCborBenchmarkSamples
+2026-11-28T18:33:13.5790115Z 251: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5790340Z 251: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5790560Z 251: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5790813Z 251: [ RUN      ] EdgePeerProtocol.JsonVsCborBenchmarkSamples
+2026-11-28T18:33:13.5809648Z 251: [edge_swarm serialization benchmark] type=heartbeat json_bytes=370 cbor_bytes=97 cbor_vs_json=0.262162 encode_us=1.158
+2026-11-28T18:33:13.5810272Z 251: [edge_swarm serialization benchmark] type=obstacle_digest json_bytes=278 cbor_bytes=58 cbor_vs_json=0.208633 encode_us=0.464
+2026-11-28T18:33:13.5810943Z 251: [edge_swarm serialization benchmark] type=consensus_state json_bytes=315 cbor_bytes=57 cbor_vs_json=0.180952 encode_us=0.31
+2026-11-28T18:33:13.5811395Z 251: [       OK ] EdgePeerProtocol.JsonVsCborBenchmarkSamples (2 ms)
+2026-11-28T18:33:13.5811682Z 251: [----------] 1 test from EdgePeerProtocol (2 ms total)
+2026-11-28T18:33:13.5811894Z 251: 
+2026-11-28T18:33:13.5812208Z 251: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5812512Z 251: [==========] 1 test from 1 test suite ran. (2 ms total)
+2026-11-28T18:33:13.5812775Z 251: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5813121Z 10/70 Test #251: EdgePeerProtocol.JsonVsCborBenchmarkSamples ................................   Passed    0.00 sec
+2026-11-28T18:33:13.5813637Z test 252
+2026-11-28T18:33:13.5813834Z       Start 252: EdgePeerProtocol.UnknownPacketTypeRejected
+2026-11-28T18:33:13.5814089Z 
+2026-11-28T18:33:13.5814821Z 252: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.UnknownPacketTypeRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5815975Z 252: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5816612Z 252: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5823402Z 252: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5824127Z 252: Note: Google Test filter = EdgePeerProtocol.UnknownPacketTypeRejected
+2026-11-28T18:33:13.5824455Z 252: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5824709Z 252: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5824976Z 252: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5825241Z 252: [ RUN      ] EdgePeerProtocol.UnknownPacketTypeRejected
+2026-11-28T18:33:13.5825621Z 252: [       OK ] EdgePeerProtocol.UnknownPacketTypeRejected (0 ms)
+2026-11-28T18:33:13.5825955Z 252: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5826205Z 252: 
+2026-11-28T18:33:13.5826426Z 252: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5826719Z 252: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5826987Z 252: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5827405Z 11/70 Test #252: EdgePeerProtocol.UnknownPacketTypeRejected .................................   Passed    0.00 sec
+2026-11-28T18:33:13.5827777Z test 253
+2026-11-28T18:33:13.5828044Z       Start 253: EdgePeerProtocol.ExpiredPacketRejected
+2026-11-28T18:33:13.5828357Z 
+2026-11-28T18:33:13.5829358Z 253: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.ExpiredPacketRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5830617Z 253: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5831153Z 253: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5836376Z 253: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5837311Z 253: Note: Google Test filter = EdgePeerProtocol.ExpiredPacketRejected
+2026-11-28T18:33:13.5837658Z 253: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5837945Z 253: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5838233Z 253: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5838551Z 253: [ RUN      ] EdgePeerProtocol.ExpiredPacketRejected
+2026-11-28T18:33:13.5838907Z 253: [       OK ] EdgePeerProtocol.ExpiredPacketRejected (0 ms)
+2026-11-28T18:33:13.5839229Z 253: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5839447Z 253: 
+2026-11-28T18:33:13.5839609Z 253: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5839840Z 253: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5840052Z 253: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5840367Z 12/70 Test #253: EdgePeerProtocol.ExpiredPacketRejected .....................................   Passed    0.00 sec
+2026-11-28T18:33:13.5840696Z test 254
+2026-11-28T18:33:13.5840891Z       Start 254: EdgePeerProtocol.OversizedPacketRejected
+2026-11-28T18:33:13.5841060Z 
+2026-11-28T18:33:13.5841853Z 254: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.OversizedPacketRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5843176Z 254: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5843725Z 254: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5849178Z 254: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5849954Z 254: Note: Google Test filter = EdgePeerProtocol.OversizedPacketRejected
+2026-11-28T18:33:13.5850283Z 254: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5850550Z 254: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5850843Z 254: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5851093Z 254: [ RUN      ] EdgePeerProtocol.OversizedPacketRejected
+2026-11-28T18:33:13.5851380Z 254: [       OK ] EdgePeerProtocol.OversizedPacketRejected (0 ms)
+2026-11-28T18:33:13.5851661Z 254: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5852030Z 254: 
+2026-11-28T18:33:13.5852245Z 254: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5852550Z 254: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5852826Z 254: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5853234Z 13/70 Test #254: EdgePeerProtocol.OversizedPacketRejected ...................................   Passed    0.00 sec
+2026-11-28T18:33:13.5853637Z test 255
+2026-11-28T18:33:13.5853824Z       Start 255: EdgePeerProtocol.StaleSequenceRejected
+2026-11-28T18:33:13.5853992Z 
+2026-11-28T18:33:13.5854668Z 255: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.StaleSequenceRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5855789Z 255: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5856328Z 255: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5863900Z 255: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5864716Z 255: Note: Google Test filter = EdgePeerProtocol.StaleSequenceRejected
+2026-11-28T18:33:13.5865036Z 255: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5865332Z 255: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5865564Z 255: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5865814Z 255: [ RUN      ] EdgePeerProtocol.StaleSequenceRejected
+2026-11-28T18:33:13.5866098Z 255: [       OK ] EdgePeerProtocol.StaleSequenceRejected (0 ms)
+2026-11-28T18:33:13.5866376Z 255: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5866585Z 255: 
+2026-11-28T18:33:13.5866748Z 255: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5866977Z 255: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5867189Z 255: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5867515Z 14/70 Test #255: EdgePeerProtocol.StaleSequenceRejected .....................................   Passed    0.00 sec
+2026-11-28T18:33:13.5867852Z test 256
+2026-11-28T18:33:13.5868078Z       Start 256: EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps
+2026-11-28T18:33:13.5868290Z 
+2026-11-28T18:33:13.5869034Z 256: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5870333Z 256: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5870927Z 256: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5876717Z 256: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5877700Z 256: Note: Google Test filter = EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps
+2026-11-28T18:33:13.5878138Z 256: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5878440Z 256: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5878743Z 256: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5879111Z 256: [ RUN      ] EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps
+2026-11-28T18:33:13.5879587Z 256: [       OK ] EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps (0 ms)
+2026-11-28T18:33:13.5879990Z 256: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5880256Z 256: 
+2026-11-28T18:33:13.5880432Z 256: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5880691Z 256: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5880956Z 256: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5881296Z 15/70 Test #256: EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps ......................   Passed    0.00 sec
+2026-11-28T18:33:13.5881658Z test 257
+2026-11-28T18:33:13.5881861Z       Start 257: EdgePeerProtocol.CborUint32TruncationRejected
+2026-11-28T18:33:13.5882255Z 
+2026-11-28T18:33:13.5883165Z 257: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.CborUint32TruncationRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5884836Z 257: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5885387Z 257: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5890577Z 257: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5891600Z 257: Note: Google Test filter = EdgePeerProtocol.CborUint32TruncationRejected
+2026-11-28T18:33:13.5892155Z 257: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5892461Z 257: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5892758Z 257: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5893077Z 257: [ RUN      ] EdgePeerProtocol.CborUint32TruncationRejected
+2026-11-28T18:33:13.5893396Z 257: [       OK ] EdgePeerProtocol.CborUint32TruncationRejected (0 ms)
+2026-11-28T18:33:13.5893684Z 257: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5893894Z 257: 
+2026-11-28T18:33:13.5894053Z 257: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5894291Z 257: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5894501Z 257: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5894825Z 16/70 Test #257: EdgePeerProtocol.CborUint32TruncationRejected ..............................   Passed    0.00 sec
+2026-11-28T18:33:13.5895179Z test 258
+2026-11-28T18:33:13.5895445Z       Start 258: EdgePeerProtocol.ExpirationArithmeticDoesNotWrap
+2026-11-28T18:33:13.5895707Z 
+2026-11-28T18:33:13.5896907Z 258: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=EdgePeerProtocol.ExpirationArithmeticDoesNotWrap" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5898380Z 258: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5898935Z 258: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5903575Z 258: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5904330Z 258: Note: Google Test filter = EdgePeerProtocol.ExpirationArithmeticDoesNotWrap
+2026-11-28T18:33:13.5904635Z 258: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5904859Z 258: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5905088Z 258: [----------] 1 test from EdgePeerProtocol
+2026-11-28T18:33:13.5905356Z 258: [ RUN      ] EdgePeerProtocol.ExpirationArithmeticDoesNotWrap
+2026-11-28T18:33:13.5905687Z 258: [       OK ] EdgePeerProtocol.ExpirationArithmeticDoesNotWrap (0 ms)
+2026-11-28T18:33:13.5905989Z 258: [----------] 1 test from EdgePeerProtocol (0 ms total)
+2026-11-28T18:33:13.5906204Z 258: 
+2026-11-28T18:33:13.5906366Z 258: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5906606Z 258: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5906820Z 258: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5909344Z 17/70 Test #258: EdgePeerProtocol.ExpirationArithmeticDoesNotWrap ...........................   Passed    0.00 sec
+2026-11-28T18:33:13.5909826Z test 259
+2026-11-28T18:33:13.5910141Z       Start 259: PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac
+2026-11-28T18:33:13.5910448Z 
+2026-11-28T18:33:13.5911247Z 259: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5913226Z 259: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5913999Z 259: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5919772Z 259: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5920752Z 259: Note: Google Test filter = PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac
+2026-11-28T18:33:13.5921232Z 259: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5921546Z 259: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5921843Z 259: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.5922538Z 259: [ RUN      ] PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac
+2026-11-28T18:33:13.5923000Z 259: [       OK ] PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac (0 ms)
+2026-11-28T18:33:13.5923341Z 259: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.5923552Z 259: 
+2026-11-28T18:33:13.5923715Z 259: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5923945Z 259: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5924159Z 259: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5924512Z 18/70 Test #259: PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac ................   Passed    0.00 sec
+2026-11-28T18:33:13.5924937Z test 260
+2026-11-28T18:33:13.5925277Z       Start 260: PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature
+2026-11-28T18:33:13.5925653Z 
+2026-11-28T18:33:13.5926919Z 260: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5928251Z 260: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5928800Z 260: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5933097Z 260: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5933874Z 260: Note: Google Test filter = PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature
+2026-11-28T18:33:13.5934224Z 260: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5934450Z 260: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5934668Z 260: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.5934971Z 260: [ RUN      ] PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature
+2026-11-28T18:33:13.5935778Z 260: [       OK ] PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature (0 ms)
+2026-11-28T18:33:13.5936135Z 260: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.5936342Z 260: 
+2026-11-28T18:33:13.5936631Z 260: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5936948Z 260: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5937222Z 260: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5937713Z 19/70 Test #260: PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature ............   Passed    0.00 sec
+2026-11-28T18:33:13.5938226Z test 261
+2026-11-28T18:33:13.5938553Z       Start 261: PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch
+2026-11-28T18:33:13.5938850Z 
+2026-11-28T18:33:13.5939639Z 261: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5940853Z 261: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5941429Z 261: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5949749Z 261: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5950534Z 261: Note: Google Test filter = PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch
+2026-11-28T18:33:13.5950879Z 261: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5951101Z 261: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5951320Z 261: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.5951615Z 261: [ RUN      ] PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch
+2026-11-28T18:33:13.5955605Z 261: [       OK ] PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch (0 ms)
+2026-11-28T18:33:13.5955956Z 261: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.5956176Z 261: 
+2026-11-28T18:33:13.5956400Z 261: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5956742Z 261: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5957045Z 261: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5957586Z 20/70 Test #261: PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch ................   Passed    0.00 sec
+2026-11-28T18:33:13.5958209Z test 262
+2026-11-28T18:33:13.5958552Z       Start 262: PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.5958921Z 
+2026-11-28T18:33:13.5959796Z 262: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5961456Z 262: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5962409Z 262: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5971528Z 262: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5973048Z 262: Note: Google Test filter = PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.5973529Z 262: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5973791Z 262: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5974022Z 262: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.5974302Z 262: [ RUN      ] PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.5974667Z 262: [       OK ] PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly (0 ms)
+2026-11-28T18:33:13.5974987Z 262: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.5975196Z 262: 
+2026-11-28T18:33:13.5975369Z 262: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5975607Z 262: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5975823Z 262: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5976272Z 21/70 Test #262: PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly .....................   Passed    0.00 sec
+2026-11-28T18:33:13.5976944Z test 263
+2026-11-28T18:33:13.5977318Z       Start 263: PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders
+2026-11-28T18:33:13.5977691Z 
+2026-11-28T18:33:13.5978620Z 263: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5979848Z 263: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5980402Z 263: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.5984554Z 263: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.5985345Z 263: Note: Google Test filter = PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders
+2026-11-28T18:33:13.5985705Z 263: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.5985931Z 263: [----------] Global test environment set-up.
+2026-11-28T18:33:13.5986155Z 263: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.5986465Z 263: [ RUN      ] PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders
+2026-11-28T18:33:13.5989298Z 263: [       OK ] PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders (0 ms)
+2026-11-28T18:33:13.5989658Z 263: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.5989884Z 263: 
+2026-11-28T18:33:13.5990092Z 263: [----------] Global test environment tear-down
+2026-11-28T18:33:13.5990410Z 263: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.5990701Z 263: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.5991224Z 22/70 Test #263: PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders ............   Passed    0.00 sec
+2026-11-28T18:33:13.5992401Z test 264
+2026-11-28T18:33:13.5992728Z       Start 264: PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering
+2026-11-28T18:33:13.5992973Z 
+2026-11-28T18:33:13.5993783Z 264: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.5995080Z 264: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.5995854Z 264: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6003195Z 264: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6003992Z 264: Note: Google Test filter = PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering
+2026-11-28T18:33:13.6004348Z 264: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6004573Z 264: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6004796Z 264: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6005110Z 264: [ RUN      ] PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering
+2026-11-28T18:33:13.6006568Z 264: [       OK ] PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering (0 ms)
+2026-11-28T18:33:13.6006943Z 264: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6007168Z 264: 
+2026-11-28T18:33:13.6007400Z 264: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6007747Z 264: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6008056Z 264: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6008615Z 23/70 Test #264: PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering .........   Passed    0.00 sec
+2026-11-28T18:33:13.6009149Z test 265
+2026-11-28T18:33:13.6009536Z       Start 265: PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes
+2026-11-28T18:33:13.6009867Z 
+2026-11-28T18:33:13.6010848Z 265: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6012236Z 265: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6013012Z 265: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6020483Z 265: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6021270Z 265: Note: Google Test filter = PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes
+2026-11-28T18:33:13.6021632Z 265: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6021871Z 265: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6022327Z 265: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6022696Z 265: [ RUN      ] PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes
+2026-11-28T18:33:13.6023127Z 265: [       OK ] PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes (0 ms)
+2026-11-28T18:33:13.6023600Z 265: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6023895Z 265: 
+2026-11-28T18:33:13.6024139Z 265: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6024482Z 265: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6024813Z 265: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6025995Z 24/70 Test #265: PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes ...........   Passed    0.00 sec
+2026-11-28T18:33:13.6026375Z test 266
+2026-11-28T18:33:13.6026683Z       Start 266: PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers
+2026-11-28T18:33:13.6026925Z 
+2026-11-28T18:33:13.6027681Z 266: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6029362Z 266: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6030175Z 266: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6036414Z 266: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6037191Z 266: Note: Google Test filter = PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers
+2026-11-28T18:33:13.6037541Z 266: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6037827Z 266: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6038107Z 266: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6038416Z 266: [ RUN      ] PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers
+2026-11-28T18:33:13.6038909Z 266: [       OK ] PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers (0 ms)
+2026-11-28T18:33:13.6039421Z 266: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6039717Z 266: 
+2026-11-28T18:33:13.6039950Z 266: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6040287Z 266: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6040585Z 266: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6041094Z 25/70 Test #266: PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers ..........   Passed    0.00 sec
+2026-11-28T18:33:13.6041477Z test 267
+2026-11-28T18:33:13.6041697Z       Start 267: PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.6042086Z 
+2026-11-28T18:33:13.6042844Z 267: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6044216Z 267: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6045067Z 267: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6051904Z 267: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6053176Z 267: Note: Google Test filter = PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.6053607Z 267: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6053913Z 267: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6054213Z 267: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6054482Z 267: [ RUN      ] PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.6054830Z 267: [       OK ] PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly (0 ms)
+2026-11-28T18:33:13.6055140Z 267: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6055395Z 267: 
+2026-11-28T18:33:13.6055558Z 267: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6055913Z 267: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6056130Z 267: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6056696Z 26/70 Test #267: PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly .......................   Passed    0.00 sec
+2026-11-28T18:33:13.6057208Z test 268
+2026-11-28T18:33:13.6057586Z       Start 268: PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders
+2026-11-28T18:33:13.6057956Z 
+2026-11-28T18:33:13.6058949Z 268: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6060166Z 268: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6060725Z 268: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6064693Z 268: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6065750Z 268: Note: Google Test filter = PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders
+2026-11-28T18:33:13.6066253Z 268: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6066551Z 268: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6066842Z 268: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6067241Z 268: [ RUN      ] PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders
+2026-11-28T18:33:13.6067661Z 268: [       OK ] PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders (0 ms)
+2026-11-28T18:33:13.6068019Z 268: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6068227Z 268: 
+2026-11-28T18:33:13.6068389Z 268: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6068624Z 268: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6068839Z 268: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6069189Z 27/70 Test #268: PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders .............   Passed    0.00 sec
+2026-11-28T18:33:13.6069581Z test 269
+2026-11-28T18:33:13.6069896Z       Start 269: PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution
+2026-11-28T18:33:13.6070205Z 
+2026-11-28T18:33:13.6071376Z 269: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6072951Z 269: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6073502Z 269: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6077921Z 269: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6079080Z 269: Note: Google Test filter = PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution
+2026-11-28T18:33:13.6079583Z 269: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6079884Z 269: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6080216Z 269: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6080523Z 269: [ RUN      ] PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution
+2026-11-28T18:33:13.6080918Z 269: [       OK ] PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution (0 ms)
+2026-11-28T18:33:13.6081247Z 269: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6081544Z 269: 
+2026-11-28T18:33:13.6081711Z 269: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6082153Z 269: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6082457Z 269: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6082827Z 28/70 Test #269: PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution .................   Passed    0.00 sec
+2026-11-28T18:33:13.6083331Z test 270
+2026-11-28T18:33:13.6083666Z       Start 270: PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback
+2026-11-28T18:33:13.6084022Z 
+2026-11-28T18:33:13.6085142Z 270: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6086366Z 270: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6086911Z 270: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6091158Z 270: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6092089Z 270: Note: Google Test filter = PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback
+2026-11-28T18:33:13.6092447Z 270: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6092673Z 270: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6092898Z 270: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6093191Z 270: [ RUN      ] PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback
+2026-11-28T18:33:13.6093572Z 270: [       OK ] PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback (0 ms)
+2026-11-28T18:33:13.6093897Z 270: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6094107Z 270: 
+2026-11-28T18:33:13.6094267Z 270: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6094497Z 270: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6094710Z 270: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6097357Z 29/70 Test #270: PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback .................   Passed    0.00 sec
+2026-11-28T18:33:13.6097868Z test 271
+2026-11-28T18:33:13.6098157Z       Start 271: PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys
+2026-11-28T18:33:13.6098427Z 
+2026-11-28T18:33:13.6099215Z 271: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6100955Z 271: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6101681Z 271: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6107539Z 271: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6108597Z 271: Note: Google Test filter = PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys
+2026-11-28T18:33:13.6109010Z 271: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6109299Z 271: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6109604Z 271: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6109948Z 271: [ RUN      ] PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys
+2026-11-28T18:33:13.6110409Z 271: [       OK ] PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys (0 ms)
+2026-11-28T18:33:13.6110811Z 271: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6111202Z 271: 
+2026-11-28T18:33:13.6111396Z 271: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6111671Z 271: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6111892Z 271: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6112419Z 30/70 Test #271: PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys .......................   Passed    0.00 sec
+2026-11-28T18:33:13.6112785Z test 272
+2026-11-28T18:33:13.6113019Z       Start 272: PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey
+2026-11-28T18:33:13.6113237Z 
+2026-11-28T18:33:13.6113965Z 272: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6115147Z 272: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6115691Z 272: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6121194Z 272: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6122254Z 272: Note: Google Test filter = PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey
+2026-11-28T18:33:13.6122607Z 272: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6122855Z 272: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6123113Z 272: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6123483Z 272: [ RUN      ] PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey
+2026-11-28T18:33:13.6123966Z 272: [       OK ] PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey (0 ms)
+2026-11-28T18:33:13.6124312Z 272: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6124525Z 272: 
+2026-11-28T18:33:13.6124694Z 272: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6124936Z 272: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6125155Z 272: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6125517Z 31/70 Test #272: PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey ...................   Passed    0.00 sec
+2026-11-28T18:33:13.6125893Z test 273
+2026-11-28T18:33:13.6126137Z       Start 273: PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer
+2026-11-28T18:33:13.6126362Z 
+2026-11-28T18:33:13.6127116Z 273: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6128330Z 273: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6128884Z 273: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6134875Z 273: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6135875Z 273: Note: Google Test filter = PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer
+2026-11-28T18:33:13.6136241Z 273: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6136600Z 273: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6136848Z 273: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6137209Z 273: [ RUN      ] PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer
+2026-11-28T18:33:13.6137623Z 273: [       OK ] PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer (0 ms)
+2026-11-28T18:33:13.6138093Z 273: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6138315Z 273: 
+2026-11-28T18:33:13.6138535Z 273: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6138772Z 273: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6138994Z 273: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6139351Z 32/70 Test #273: PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer ................   Passed    0.00 sec
+2026-11-28T18:33:13.6139720Z test 274
+2026-11-28T18:33:13.6139995Z       Start 274: PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger
+2026-11-28T18:33:13.6140265Z 
+2026-11-28T18:33:13.6141054Z 274: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6142522Z 274: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6143082Z 274: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6148551Z 274: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6149625Z 274: Note: Google Test filter = PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger
+2026-11-28T18:33:13.6150160Z 274: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6150449Z 274: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6150737Z 274: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6151159Z 274: [ RUN      ] PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger
+2026-11-28T18:33:13.6151780Z 274: [       OK ] PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger (0 ms)
+2026-11-28T18:33:13.6152447Z 274: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6152721Z 274: 
+2026-11-28T18:33:13.6152940Z 274: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6153177Z 274: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6153393Z 274: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6153765Z 33/70 Test #274: PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger .....   Passed    0.00 sec
+2026-11-28T18:33:13.6154142Z test 275
+2026-11-28T18:33:13.6154394Z       Start 275: PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional
+2026-11-28T18:33:13.6154626Z 
+2026-11-28T18:33:13.6155389Z 275: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6156603Z 275: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6157142Z 275: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6162381Z 275: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6163246Z 275: Note: Google Test filter = PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional
+2026-11-28T18:33:13.6163648Z 275: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6163919Z 275: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6164158Z 275: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6164574Z 275: [ RUN      ] PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional
+2026-11-28T18:33:13.6165015Z 275: [       OK ] PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional (0 ms)
+2026-11-28T18:33:13.6165440Z 275: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6165671Z 275: 
+2026-11-28T18:33:13.6165850Z 275: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6166113Z 275: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6166348Z 275: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6166715Z 34/70 Test #275: PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional ...........   Passed    0.00 sec
+2026-11-28T18:33:13.6167102Z test 276
+2026-11-28T18:33:13.6167309Z       Start 276: PeerPacketAuth.HmacSignedPacketVerifies
+2026-11-28T18:33:13.6167486Z 
+2026-11-28T18:33:13.6168163Z 276: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.HmacSignedPacketVerifies" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6169309Z 276: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6169873Z 276: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6175684Z 276: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6176698Z 276: Note: Google Test filter = PeerPacketAuth.HmacSignedPacketVerifies
+2026-11-28T18:33:13.6177030Z 276: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6177269Z 276: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6177518Z 276: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6177796Z 276: [ RUN      ] PeerPacketAuth.HmacSignedPacketVerifies
+2026-11-28T18:33:13.6178180Z 276: [       OK ] PeerPacketAuth.HmacSignedPacketVerifies (0 ms)
+2026-11-28T18:33:13.6178567Z 276: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6178837Z 276: 
+2026-11-28T18:33:13.6179044Z 276: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6179351Z 276: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6179634Z 276: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6179972Z 35/70 Test #276: PeerPacketAuth.HmacSignedPacketVerifies ....................................   Passed    0.00 sec
+2026-11-28T18:33:13.6180319Z test 277
+2026-11-28T18:33:13.6180506Z       Start 277: PeerPacketAuth.TamperedPayloadRejected
+2026-11-28T18:33:13.6180667Z 
+2026-11-28T18:33:13.6181363Z 277: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.TamperedPayloadRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6182866Z 277: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6183434Z 277: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6189751Z 277: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6190600Z 277: Note: Google Test filter = PeerPacketAuth.TamperedPayloadRejected
+2026-11-28T18:33:13.6190928Z 277: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6191155Z 277: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6191383Z 277: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6191650Z 277: [ RUN      ] PeerPacketAuth.TamperedPayloadRejected
+2026-11-28T18:33:13.6192393Z 277: [       OK ] PeerPacketAuth.TamperedPayloadRejected (0 ms)
+2026-11-28T18:33:13.6192735Z 277: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6193000Z 277: 
+2026-11-28T18:33:13.6193169Z 277: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6193402Z 277: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6193619Z 277: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6193948Z 36/70 Test #277: PeerPacketAuth.TamperedPayloadRejected .....................................   Passed    0.00 sec
+2026-11-28T18:33:13.6194291Z test 278
+2026-11-28T18:33:13.6194475Z       Start 278: PeerPacketAuth.TamperedSenderRejected
+2026-11-28T18:33:13.6194633Z 
+2026-11-28T18:33:13.6195315Z 278: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.TamperedSenderRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6196468Z 278: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6197023Z 278: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6202959Z 278: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6204277Z 278: Note: Google Test filter = PeerPacketAuth.TamperedSenderRejected
+2026-11-28T18:33:13.6204701Z 278: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6205032Z 278: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6205346Z 278: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6205633Z 278: [ RUN      ] PeerPacketAuth.TamperedSenderRejected
+2026-11-28T18:33:13.6205934Z 278: [       OK ] PeerPacketAuth.TamperedSenderRejected (0 ms)
+2026-11-28T18:33:13.6206211Z 278: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6206424Z 278: 
+2026-11-28T18:33:13.6206609Z 278: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6206853Z 278: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6207074Z 278: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6207399Z 37/70 Test #278: PeerPacketAuth.TamperedSenderRejected ......................................   Passed    0.00 sec
+2026-11-28T18:33:13.6207739Z test 279
+2026-11-28T18:33:13.6207999Z       Start 279: PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm
+2026-11-28T18:33:13.6208261Z 
+2026-11-28T18:33:13.6209379Z 279: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6210869Z 279: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6211447Z 279: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6216787Z 279: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6217685Z 279: Note: Google Test filter = PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm
+2026-11-28T18:33:13.6218001Z 279: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6218227Z 279: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6218448Z 279: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6218724Z 279: [ RUN      ] PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm
+2026-11-28T18:33:13.6219296Z 279: [       OK ] PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm (0 ms)
+2026-11-28T18:33:13.6219628Z 279: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6219841Z 279: 
+2026-11-28T18:33:13.6220056Z 279: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6220293Z 279: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6220511Z 279: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6220846Z 38/70 Test #279: PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm .........................   Passed    0.00 sec
+2026-11-28T18:33:13.6221195Z test 280
+2026-11-28T18:33:13.6221436Z       Start 280: PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured
+2026-11-28T18:33:13.6221661Z 
+2026-11-28T18:33:13.6222563Z 280: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6223881Z 280: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6224437Z 280: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6229978Z 280: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6230810Z 280: Note: Google Test filter = PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured
+2026-11-28T18:33:13.6231166Z 280: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6231518Z 280: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6231746Z 280: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6232415Z 280: [ RUN      ] PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured
+2026-11-28T18:33:13.6232997Z 280: [       OK ] PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured (0 ms)
+2026-11-28T18:33:13.6233454Z 280: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6233755Z 280: 
+2026-11-28T18:33:13.6233976Z 280: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6234304Z 280: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6234623Z 280: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6235048Z 39/70 Test #280: PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured ...............   Passed    0.00 sec
+2026-11-28T18:33:13.6235422Z test 281
+2026-11-28T18:33:13.6235613Z       Start 281: PeerPacketAuth.StaleTrustEpochRejected
+2026-11-28T18:33:13.6235775Z 
+2026-11-28T18:33:13.6236458Z 281: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.StaleTrustEpochRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6237822Z 281: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6238684Z 281: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6246000Z 281: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6251774Z 281: Note: Google Test filter = PeerPacketAuth.StaleTrustEpochRejected
+2026-11-28T18:33:13.6252834Z 281: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6253194Z 281: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6253560Z 281: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6253937Z 281: [ RUN      ] PeerPacketAuth.StaleTrustEpochRejected
+2026-11-28T18:33:13.6254542Z 281: [       OK ] PeerPacketAuth.StaleTrustEpochRejected (0 ms)
+2026-11-28T18:33:13.6254983Z 281: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6255299Z 281: 
+2026-11-28T18:33:13.6255647Z 281: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6256000Z 281: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6256288Z 281: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6256830Z 40/70 Test #281: PeerPacketAuth.StaleTrustEpochRejected .....................................   Passed    0.00 sec
+2026-11-28T18:33:13.6257309Z test 282
+2026-11-28T18:33:13.6257547Z       Start 282: PeerPacketAuth.StaleSequenceRejected
+2026-11-28T18:33:13.6257787Z 
+2026-11-28T18:33:13.6258796Z 282: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.StaleSequenceRejected" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6260504Z 282: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6261184Z 282: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6262299Z 282: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6263104Z 282: Note: Google Test filter = PeerPacketAuth.StaleSequenceRejected
+2026-11-28T18:33:13.6263473Z 282: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6263782Z 282: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6264078Z 282: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6264375Z 282: [ RUN      ] PeerPacketAuth.StaleSequenceRejected
+2026-11-28T18:33:13.6264736Z 282: [       OK ] PeerPacketAuth.StaleSequenceRejected (0 ms)
+2026-11-28T18:33:13.6265071Z 282: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6265281Z 282: 
+2026-11-28T18:33:13.6265444Z 282: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6265693Z 282: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6265911Z 282: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6266230Z 41/70 Test #282: PeerPacketAuth.StaleSequenceRejected .......................................   Passed    0.00 sec
+2026-11-28T18:33:13.6266623Z test 283
+2026-11-28T18:33:13.6266850Z       Start 283: PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl
+2026-11-28T18:33:13.6267054Z 
+2026-11-28T18:33:13.6267783Z 283: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6268983Z 283: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6269536Z 283: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6275773Z 283: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6276685Z 283: Note: Google Test filter = PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl
+2026-11-28T18:33:13.6277027Z 283: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6277261Z 283: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6277503Z 283: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6277848Z 283: [ RUN      ] PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl
+2026-11-28T18:33:13.6278332Z 283: [       OK ] PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl (0 ms)
+2026-11-28T18:33:13.6278919Z 283: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6279197Z 283: 
+2026-11-28T18:33:13.6279448Z 283: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6279690Z 283: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6279913Z 283: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6280264Z 42/70 Test #283: PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl ......................   Passed    0.00 sec
+2026-11-28T18:33:13.6280628Z test 284
+2026-11-28T18:33:13.6280843Z       Start 284: PeerPacketAuth.SenderControlledTtlHasAnUpperBound
+2026-11-28T18:33:13.6281041Z 
+2026-11-28T18:33:13.6281748Z 284: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.SenderControlledTtlHasAnUpperBound" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6283170Z 284: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6283732Z 284: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6288547Z 284: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6289475Z 284: Note: Google Test filter = PeerPacketAuth.SenderControlledTtlHasAnUpperBound
+2026-11-28T18:33:13.6289826Z 284: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6290060Z 284: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6290286Z 284: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6290549Z 284: [ RUN      ] PeerPacketAuth.SenderControlledTtlHasAnUpperBound
+2026-11-28T18:33:13.6290877Z 284: [       OK ] PeerPacketAuth.SenderControlledTtlHasAnUpperBound (0 ms)
+2026-11-28T18:33:13.6291183Z 284: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6291389Z 284: 
+2026-11-28T18:33:13.6291555Z 284: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6291790Z 284: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6292196Z 284: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6292663Z 43/70 Test #284: PeerPacketAuth.SenderControlledTtlHasAnUpperBound ..........................   Passed    0.00 sec
+2026-11-28T18:33:13.6293059Z test 285
+2026-11-28T18:33:13.6293311Z       Start 285: PeerPacketAuth.StaleTimestampBoundary
+2026-11-28T18:33:13.6293541Z 
+2026-11-28T18:33:13.6294314Z 285: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.StaleTimestampBoundary" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6295443Z 285: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6295995Z 285: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6301095Z 285: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6302081Z 285: Note: Google Test filter = PeerPacketAuth.StaleTimestampBoundary
+2026-11-28T18:33:13.6302529Z 285: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6302911Z 285: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6303203Z 285: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6303485Z 285: [ RUN      ] PeerPacketAuth.StaleTimestampBoundary
+2026-11-28T18:33:13.6303764Z 285: [       OK ] PeerPacketAuth.StaleTimestampBoundary (0 ms)
+2026-11-28T18:33:13.6304112Z 285: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6304322Z 285: 
+2026-11-28T18:33:13.6304486Z 285: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6304758Z 285: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6304983Z 285: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6305299Z 44/70 Test #285: PeerPacketAuth.StaleTimestampBoundary ......................................   Passed    0.00 sec
+2026-11-28T18:33:13.6305630Z test 286
+2026-11-28T18:33:13.6305836Z       Start 286: PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled
+2026-11-28T18:33:13.6306026Z 
+2026-11-28T18:33:13.6306712Z 286: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6307866Z 286: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6308412Z 286: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6313964Z 286: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6314914Z 286: Note: Google Test filter = PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled
+2026-11-28T18:33:13.6315337Z 286: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6315681Z 286: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6316003Z 286: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6316378Z 286: [ RUN      ] PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled
+2026-11-28T18:33:13.6316824Z 286: [       OK ] PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled (0 ms)
+2026-11-28T18:33:13.6317238Z 286: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6317522Z 286: 
+2026-11-28T18:33:13.6317707Z 286: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6317963Z 286: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6318196Z 286: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6318569Z 45/70 Test #286: PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled ............................   Passed    0.00 sec
+2026-11-28T18:33:13.6318934Z test 287
+2026-11-28T18:33:13.6319165Z       Start 287: PeerPacketAuth.AuthenticateBeforeClassifyingReplay
+2026-11-28T18:33:13.6319365Z 
+2026-11-28T18:33:13.6320253Z 287: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.AuthenticateBeforeClassifyingReplay" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6322214Z 287: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6322766Z 287: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6328200Z 287: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6329061Z 287: Note: Google Test filter = PeerPacketAuth.AuthenticateBeforeClassifyingReplay
+2026-11-28T18:33:13.6329394Z 287: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6329617Z 287: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6329834Z 287: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6330100Z 287: [ RUN      ] PeerPacketAuth.AuthenticateBeforeClassifyingReplay
+2026-11-28T18:33:13.6330486Z 287: [       OK ] PeerPacketAuth.AuthenticateBeforeClassifyingReplay (0 ms)
+2026-11-28T18:33:13.6330875Z 287: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6331087Z 287: 
+2026-11-28T18:33:13.6331252Z 287: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6331526Z 287: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6331746Z 287: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6332237Z 46/70 Test #287: PeerPacketAuth.AuthenticateBeforeClassifyingReplay .........................   Passed    0.00 sec
+2026-11-28T18:33:13.6332623Z test 288
+2026-11-28T18:33:13.6332935Z       Start 288: PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence
+2026-11-28T18:33:13.6333248Z 
+2026-11-28T18:33:13.6334427Z 288: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6335735Z 288: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6336282Z 288: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6340965Z 288: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6341763Z 288: Note: Google Test filter = PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence
+2026-11-28T18:33:13.6342278Z 288: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6342510Z 288: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6342730Z 288: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6343024Z 288: [ RUN      ] PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence
+2026-11-28T18:33:13.6343416Z 288: [       OK ] PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence (0 ms)
+2026-11-28T18:33:13.6343753Z 288: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6343962Z 288: 
+2026-11-28T18:33:13.6344130Z 288: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6344363Z 288: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6344586Z 288: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6347306Z 47/70 Test #288: PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence ................   Passed    0.00 sec
+2026-11-28T18:33:13.6347794Z test 289
+2026-11-28T18:33:13.6348041Z       Start 289: PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender
+2026-11-28T18:33:13.6348273Z 
+2026-11-28T18:33:13.6349013Z 289: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6350671Z 289: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6351487Z 289: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6357514Z 289: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6358587Z 289: Note: Google Test filter = PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender
+2026-11-28T18:33:13.6359055Z 289: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6359351Z 289: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6359655Z 289: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6359983Z 289: [ RUN      ] PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender
+2026-11-28T18:33:13.6360492Z 289: [       OK ] PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender (0 ms)
+2026-11-28T18:33:13.6360828Z 289: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6361039Z 289: 
+2026-11-28T18:33:13.6361362Z 289: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6361656Z 289: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6362138Z 289: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6362670Z 48/70 Test #289: PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender ...............   Passed    0.00 sec
+2026-11-28T18:33:13.6363239Z test 290
+2026-11-28T18:33:13.6363656Z       Start 290: PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate
+2026-11-28T18:33:13.6364077Z 
+2026-11-28T18:33:13.6365069Z 290: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6366304Z 290: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6366883Z 290: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6370658Z 290: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6371530Z 290: Note: Google Test filter = PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate
+2026-11-28T18:33:13.6372060Z 290: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6372421Z 290: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6372735Z 290: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6373138Z 290: [ RUN      ] PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate
+2026-11-28T18:33:13.6373615Z 290: [       OK ] PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate (0 ms)
+2026-11-28T18:33:13.6373980Z 290: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6374200Z 290: 
+2026-11-28T18:33:13.6374359Z 290: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6374587Z 290: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6374802Z 290: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6375157Z 49/70 Test #290: PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate ........   Passed    0.00 sec
+2026-11-28T18:33:13.6375532Z test 291
+2026-11-28T18:33:13.6375751Z       Start 291: PeerPacketAuth.SyntheticPacketReorderingAndLossStudy
+2026-11-28T18:33:13.6375958Z 
+2026-11-28T18:33:13.6376763Z 291: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.SyntheticPacketReorderingAndLossStudy" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6377957Z 291: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6378500Z 291: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6384434Z 291: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6385413Z 291: Note: Google Test filter = PeerPacketAuth.SyntheticPacketReorderingAndLossStudy
+2026-11-28T18:33:13.6385742Z 291: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6385999Z 291: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6386243Z 291: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6386607Z 291: [ RUN      ] PeerPacketAuth.SyntheticPacketReorderingAndLossStudy
+2026-11-28T18:33:13.6416343Z 291: [peer-auth-synthetic-delivery] name=ordered transmitted=128 delivered=128 accepted=128 false_rejected=0 out_of_order_rate=0
+2026-11-28T18:33:13.6417205Z 291: [peer-auth-synthetic-delivery] name=adjacent_reorder transmitted=128 delivered=128 accepted=128 false_rejected=0 out_of_order_rate=0.5
+2026-11-28T18:33:13.6418038Z 291: [peer-auth-synthetic-delivery] name=sparse_reorder transmitted=128 delivered=128 accepted=128 false_rejected=0 out_of_order_rate=0.101562
+2026-11-28T18:33:13.6418895Z 291: [peer-auth-synthetic-delivery] name=loss_and_reorder transmitted=128 delivered=119 accepted=119 false_rejected=0 out_of_order_rate=0.12605
+2026-11-28T18:33:13.6419481Z 291: [       OK ] PeerPacketAuth.SyntheticPacketReorderingAndLossStudy (3 ms)
+2026-11-28T18:33:13.6419806Z 291: [----------] 1 test from PeerPacketAuth (3 ms total)
+2026-11-28T18:33:13.6420077Z 291: 
+2026-11-28T18:33:13.6420292Z 291: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6420550Z 291: [==========] 1 test from 1 test suite ran. (3 ms total)
+2026-11-28T18:33:13.6420768Z 291: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6421134Z 50/70 Test #291: PeerPacketAuth.SyntheticPacketReorderingAndLossStudy .......................   Passed    0.00 sec
+2026-11-28T18:33:13.6421493Z test 292
+2026-11-28T18:33:13.6421681Z       Start 292: PeerPacketAuth.HmacSha256KnownAnswer
+2026-11-28T18:33:13.6421839Z 
+2026-11-28T18:33:13.6422728Z 292: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.HmacSha256KnownAnswer" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6423899Z 292: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6424451Z 292: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6430228Z 292: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6431045Z 292: Note: Google Test filter = PeerPacketAuth.HmacSha256KnownAnswer
+2026-11-28T18:33:13.6431395Z 292: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6431680Z 292: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6432217Z 292: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6432460Z 292: [ RUN      ] PeerPacketAuth.HmacSha256KnownAnswer
+2026-11-28T18:33:13.6432798Z 292: [       OK ] PeerPacketAuth.HmacSha256KnownAnswer (0 ms)
+2026-11-28T18:33:13.6433133Z 292: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6433399Z 292: 
+2026-11-28T18:33:13.6433606Z 292: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6433903Z 292: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6434169Z 292: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6434494Z 51/70 Test #292: PeerPacketAuth.HmacSha256KnownAnswer .......................................   Passed    0.00 sec
+2026-11-28T18:33:13.6434819Z test 293
+2026-11-28T18:33:13.6435035Z       Start 293: PeerPacketAuth.InProcessComponentLatencySamples
+2026-11-28T18:33:13.6435228Z 
+2026-11-28T18:33:13.6436166Z 293: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.InProcessComponentLatencySamples" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6437855Z 293: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6438383Z 293: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6444005Z 293: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6444748Z 293: Note: Google Test filter = PeerPacketAuth.InProcessComponentLatencySamples
+2026-11-28T18:33:13.6445052Z 293: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6445280Z 293: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6445502Z 293: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6445764Z 293: [ RUN      ] PeerPacketAuth.InProcessComponentLatencySamples
+2026-11-28T18:33:13.6473491Z 293: [peer-auth-inprocess] cbor_serialize n=512 p50_ns=198 p95_ns=258 p99_ns=311 min_ns=169 max_ns=418
+2026-11-28T18:33:13.6473979Z 293: [peer-auth-inprocess] hmac_sha256 n=512 p50_ns=1306 p95_ns=1377 p99_ns=1641 min_ns=1248 max_ns=3840
+2026-11-28T18:33:13.6474599Z 293: [peer-auth-inprocess] sign_path n=512 p50_ns=2306 p95_ns=2449 p99_ns=3118 min_ns=2224 max_ns=14925
+2026-11-28T18:33:13.6476622Z 293: [peer-auth-inprocess] verify_path n=512 p50_ns=1641 p95_ns=1776 p99_ns=2220 min_ns=1582 max_ns=9155
+2026-11-28T18:33:13.6477011Z 293: [peer-auth-inprocess] canonical_cbor_bytes=78 digest_sink=0
+2026-11-28T18:33:13.6477328Z 293: [       OK ] PeerPacketAuth.InProcessComponentLatencySamples (3 ms)
+2026-11-28T18:33:13.6477620Z 293: [----------] 1 test from PeerPacketAuth (3 ms total)
+2026-11-28T18:33:13.6477830Z 293: 
+2026-11-28T18:33:13.6477997Z 293: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6478235Z 293: [==========] 1 test from 1 test suite ran. (3 ms total)
+2026-11-28T18:33:13.6478456Z 293: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6478795Z 52/70 Test #293: PeerPacketAuth.InProcessComponentLatencySamples ............................   Passed    0.00 sec
+2026-11-28T18:33:13.6479238Z test 294
+2026-11-28T18:33:13.6479517Z       Start 294: PeerPacketAuth.PqcPlaceholderReturnsUnsupported
+2026-11-28T18:33:13.6479802Z 
+2026-11-28T18:33:13.6480905Z 294: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.PqcPlaceholderReturnsUnsupported" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6481395Z 294: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6481480Z 294: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6487544Z 294: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6487770Z 294: Note: Google Test filter = PeerPacketAuth.PqcPlaceholderReturnsUnsupported
+2026-11-28T18:33:13.6487893Z 294: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6488010Z 294: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6488126Z 294: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6488318Z 294: [ RUN      ] PeerPacketAuth.PqcPlaceholderReturnsUnsupported
+2026-11-28T18:33:13.6488524Z 294: [       OK ] PeerPacketAuth.PqcPlaceholderReturnsUnsupported (0 ms)
+2026-11-28T18:33:13.6488675Z 294: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6488753Z 294: 
+2026-11-28T18:33:13.6488876Z 294: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6488996Z 294: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6489100Z 294: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6489433Z 53/70 Test #294: PeerPacketAuth.PqcPlaceholderReturnsUnsupported ............................   Passed    0.00 sec
+2026-11-28T18:33:13.6489509Z test 295
+2026-11-28T18:33:13.6489680Z       Start 295: PeerPacketAuth.AuthFailurePreventsCacheUpdate
+2026-11-28T18:33:13.6489800Z 
+2026-11-28T18:33:13.6490655Z 295: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.AuthFailurePreventsCacheUpdate" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6491077Z 295: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6491161Z 295: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6501074Z 295: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6501296Z 295: Note: Google Test filter = PeerPacketAuth.AuthFailurePreventsCacheUpdate
+2026-11-28T18:33:13.6501417Z 295: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6501531Z 295: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6501644Z 295: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6501808Z 295: [ RUN      ] PeerPacketAuth.AuthFailurePreventsCacheUpdate
+2026-11-28T18:33:13.6502146Z 295: [       OK ] PeerPacketAuth.AuthFailurePreventsCacheUpdate (0 ms)
+2026-11-28T18:33:13.6502286Z 295: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6502368Z 295: 
+2026-11-28T18:33:13.6502492Z 295: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6502610Z 295: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6502702Z 295: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6503028Z 54/70 Test #295: PeerPacketAuth.AuthFailurePreventsCacheUpdate ..............................   Passed    0.00 sec
+2026-11-28T18:33:13.6503108Z test 296
+2026-11-28T18:33:13.6503328Z       Start 296: PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction
+2026-11-28T18:33:13.6503351Z 
+2026-11-28T18:33:13.6504316Z 296: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6504743Z 296: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6504821Z 296: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6514813Z 296: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6515092Z 296: Note: Google Test filter = PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction
+2026-11-28T18:33:13.6515218Z 296: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6515347Z 296: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6515457Z 296: [----------] 1 test from PeerPacketAuth
+2026-11-28T18:33:13.6515710Z 296: [ RUN      ] PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction
+2026-11-28T18:33:13.6515976Z 296: [       OK ] PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction (0 ms)
+2026-11-28T18:33:13.6516118Z 296: [----------] 1 test from PeerPacketAuth (0 ms total)
+2026-11-28T18:33:13.6516205Z 296: 
+2026-11-28T18:33:13.6516342Z 296: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6516476Z 296: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6516562Z 296: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6517577Z 55/70 Test #296: PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction ...............   Passed    0.00 sec
+2026-11-28T18:33:13.6517644Z test 297
+2026-11-28T18:33:13.6517812Z       Start 297: SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow
+2026-11-28T18:33:13.6517905Z 
+2026-11-28T18:33:13.6518676Z 297: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6519099Z 297: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6519177Z 297: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6528029Z 297: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6528331Z 297: Note: Google Test filter = SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow
+2026-11-28T18:33:13.6528459Z 297: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6528589Z 297: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6528702Z 297: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6528953Z 297: [ RUN      ] SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow
+2026-11-28T18:33:13.6529225Z 297: [       OK ] SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow (0 ms)
+2026-11-28T18:33:13.6529366Z 297: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6529444Z 297: 
+2026-11-28T18:33:13.6529555Z 297: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6529684Z 297: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6529770Z 297: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6530132Z 56/70 Test #297: SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow ...............   Passed    0.00 sec
+2026-11-28T18:33:13.6530206Z test 298
+2026-11-28T18:33:13.6530391Z       Start 298: SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry
+2026-11-28T18:33:13.6530397Z 
+2026-11-28T18:33:13.6531148Z 298: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6531559Z 298: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6531646Z 298: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6540945Z 298: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6541209Z 298: Note: Google Test filter = SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry
+2026-11-28T18:33:13.6541333Z 298: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6541453Z 298: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6541573Z 298: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6541775Z 298: [ RUN      ] SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry
+2026-11-28T18:33:13.6542138Z 298: [       OK ] SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry (0 ms)
+2026-11-28T18:33:13.6542300Z 298: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6542380Z 298: 
+2026-11-28T18:33:13.6542503Z 298: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6542626Z 298: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6542719Z 298: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6543474Z 57/70 Test #298: SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry ........................   Passed    0.00 sec
+2026-11-28T18:33:13.6543628Z test 299
+2026-11-28T18:33:13.6543835Z       Start 299: SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction
+2026-11-28T18:33:13.6543841Z 
+2026-11-28T18:33:13.6544680Z 299: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6545094Z 299: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6545176Z 299: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6553957Z 299: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6554209Z 299: Note: Google Test filter = SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction
+2026-11-28T18:33:13.6554302Z 299: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6554389Z 299: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6554475Z 299: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6554669Z 299: [ RUN      ] SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction
+2026-11-28T18:33:13.6557608Z 299: [       OK ] SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction (0 ms)
+2026-11-28T18:33:13.6557714Z 299: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6557780Z 299: 
+2026-11-28T18:33:13.6557872Z 299: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6557962Z 299: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6558038Z 299: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6559483Z 58/70 Test #299: SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction .....   Passed    0.00 sec
+2026-11-28T18:33:13.6559601Z test 300
+2026-11-28T18:33:13.6559867Z       Start 300: SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry
+2026-11-28T18:33:13.6559876Z 
+2026-11-28T18:33:13.6560878Z 300: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6561596Z 300: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6561687Z 300: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6571653Z 300: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6572081Z 300: Note: Google Test filter = SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry
+2026-11-28T18:33:13.6572209Z 300: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6572343Z 300: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6572462Z 300: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6572716Z 300: [ RUN      ] SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry
+2026-11-28T18:33:13.6572999Z 300: [       OK ] SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry (0 ms)
+2026-11-28T18:33:13.6573141Z 300: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6573225Z 300: 
+2026-11-28T18:33:13.6573345Z 300: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6573480Z 300: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6573685Z 300: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6574059Z 59/70 Test #300: SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry ..........   Passed    0.00 sec
+2026-11-28T18:33:13.6574206Z test 301
+2026-11-28T18:33:13.6574398Z       Start 301: SwarmStateCache.VolatileClearDoesNotResetReplayLedger
+2026-11-28T18:33:13.6574404Z 
+2026-11-28T18:33:13.6575171Z 301: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.VolatileClearDoesNotResetReplayLedger" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6575594Z 301: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6575675Z 301: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6585837Z 301: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6586067Z 301: Note: Google Test filter = SwarmStateCache.VolatileClearDoesNotResetReplayLedger
+2026-11-28T18:33:13.6586153Z 301: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6586245Z 301: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6586324Z 301: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6586477Z 301: [ RUN      ] SwarmStateCache.VolatileClearDoesNotResetReplayLedger
+2026-11-28T18:33:13.6586641Z 301: [       OK ] SwarmStateCache.VolatileClearDoesNotResetReplayLedger (0 ms)
+2026-11-28T18:33:13.6586751Z 301: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6586818Z 301: 
+2026-11-28T18:33:13.6586908Z 301: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6587006Z 301: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6587079Z 301: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6589349Z 60/70 Test #301: SwarmStateCache.VolatileClearDoesNotResetReplayLedger ......................   Passed    0.00 sec
+2026-11-28T18:33:13.6589437Z test 302
+2026-11-28T18:33:13.6589600Z       Start 302: SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear
+2026-11-28T18:33:13.6589607Z 
+2026-11-28T18:33:13.6590343Z 302: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6590750Z 302: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6590842Z 302: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6600123Z 302: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6600359Z 302: Note: Google Test filter = SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear
+2026-11-28T18:33:13.6600474Z 302: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6600580Z 302: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6600684Z 302: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6600892Z 302: [ RUN      ] SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear
+2026-11-28T18:33:13.6608492Z 302: [       OK ] SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear (0 ms)
+2026-11-28T18:33:13.6608625Z 302: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6608684Z 302: 
+2026-11-28T18:33:13.6608780Z 302: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6608994Z 302: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6609067Z 302: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6610653Z 61/70 Test #302: SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear .................   Passed    0.00 sec
+2026-11-28T18:33:13.6610762Z test 303
+2026-11-28T18:33:13.6611005Z       Start 303: SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord
+2026-11-28T18:33:13.6611013Z 
+2026-11-28T18:33:13.6611846Z 303: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6612525Z 303: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6612622Z 303: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6622660Z 303: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6622907Z 303: Note: Google Test filter = SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord
+2026-11-28T18:33:13.6622996Z 303: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6623114Z 303: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6623223Z 303: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6623499Z 303: [ RUN      ] SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord
+2026-11-28T18:33:13.6628740Z 303: [       OK ] SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord (0 ms)
+2026-11-28T18:33:13.6628853Z 303: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6628918Z 303: 
+2026-11-28T18:33:13.6629007Z 303: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6629105Z 303: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6629178Z 303: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6630353Z 62/70 Test #303: SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord .......   Passed    0.00 sec
+2026-11-28T18:33:13.6630704Z test 304
+2026-11-28T18:33:13.6632282Z       Start 304: SwarmStateCache.MissingReplayJournalFailsClosed
+2026-11-28T18:33:13.6632295Z 
+2026-11-28T18:33:13.6633146Z 304: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.MissingReplayJournalFailsClosed" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6633625Z 304: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6633720Z 304: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6643064Z 304: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6643307Z 304: Note: Google Test filter = SwarmStateCache.MissingReplayJournalFailsClosed
+2026-11-28T18:33:13.6643420Z 304: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6643541Z 304: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6643649Z 304: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6643826Z 304: [ RUN      ] SwarmStateCache.MissingReplayJournalFailsClosed
+2026-11-28T18:33:13.6644048Z 304: [       OK ] SwarmStateCache.MissingReplayJournalFailsClosed (0 ms)
+2026-11-28T18:33:13.6644192Z 304: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6644274Z 304: 
+2026-11-28T18:33:13.6644506Z 304: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6644637Z 304: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6644727Z 304: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6645879Z 63/70 Test #304: SwarmStateCache.MissingReplayJournalFailsClosed ............................   Passed    0.00 sec
+2026-11-28T18:33:13.6645947Z test 305
+2026-11-28T18:33:13.6646072Z       Start 305: SwarmStateCache.TornReplayJournalFailsClosed
+2026-11-28T18:33:13.6646079Z 
+2026-11-28T18:33:13.6646804Z 305: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.TornReplayJournalFailsClosed" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6647216Z 305: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6647309Z 305: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6656219Z 305: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6656467Z 305: Note: Google Test filter = SwarmStateCache.TornReplayJournalFailsClosed
+2026-11-28T18:33:13.6656571Z 305: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6656657Z 305: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6656746Z 305: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6656868Z 305: [ RUN      ] SwarmStateCache.TornReplayJournalFailsClosed
+2026-11-28T18:33:13.6657027Z 305: [       OK ] SwarmStateCache.TornReplayJournalFailsClosed (0 ms)
+2026-11-28T18:33:13.6657160Z 305: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6657236Z 305: 
+2026-11-28T18:33:13.6657360Z 305: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6657477Z 305: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6657571Z 305: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6657911Z 64/70 Test #305: SwarmStateCache.TornReplayJournalFailsClosed ...............................   Passed    0.00 sec
+2026-11-28T18:33:13.6659130Z test 306
+2026-11-28T18:33:13.6659298Z       Start 306: SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry
+2026-11-28T18:33:13.6659305Z 
+2026-11-28T18:33:13.6660037Z 306: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6660454Z 306: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6660548Z 306: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6669896Z 306: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6670103Z 306: Note: Google Test filter = SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry
+2026-11-28T18:33:13.6670231Z 306: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6670355Z 306: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6670468Z 306: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6670647Z 306: [ RUN      ] SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry
+2026-11-28T18:33:13.6673716Z 306: [       OK ] SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry (0 ms)
+2026-11-28T18:33:13.6673863Z 306: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6673929Z 306: 
+2026-11-28T18:33:13.6674139Z 306: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6674236Z 306: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6674335Z 306: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6675419Z 65/70 Test #306: SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry ......................   Passed    0.00 sec
+2026-11-28T18:33:13.6675513Z test 307
+2026-11-28T18:33:13.6675830Z       Start 307: SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates
+2026-11-28T18:33:13.6675842Z 
+2026-11-28T18:33:13.6676927Z 307: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6677354Z 307: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6677445Z 307: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6687711Z 307: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6688014Z 307: Note: Google Test filter = SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates
+2026-11-28T18:33:13.6688097Z 307: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6688190Z 307: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6688280Z 307: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6688517Z 307: [ RUN      ] SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates
+2026-11-28T18:33:13.6688792Z 307: [       OK ] SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates (0 ms)
+2026-11-28T18:33:13.6688908Z 307: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6688993Z 307: 
+2026-11-28T18:33:13.6689109Z 307: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6689229Z 307: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6689326Z 307: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6689611Z 66/70 Test #307: SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates ...   Passed    0.00 sec
+2026-11-28T18:33:13.6689683Z test 308
+2026-11-28T18:33:13.6689843Z       Start 308: SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps
+2026-11-28T18:33:13.6689849Z 
+2026-11-28T18:33:13.6690617Z 308: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6691028Z 308: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6691110Z 308: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6701666Z 308: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6702186Z 308: Note: Google Test filter = SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps
+2026-11-28T18:33:13.6702314Z 308: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6702418Z 308: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6702503Z 308: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6702696Z 308: [ RUN      ] SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps
+2026-11-28T18:33:13.6702923Z 308: [       OK ] SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps (0 ms)
+2026-11-28T18:33:13.6703223Z 308: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6703300Z 308: 
+2026-11-28T18:33:13.6703492Z 308: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6703598Z 308: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6703669Z 308: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6703939Z 67/70 Test #308: SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps .................   Passed    0.00 sec
+2026-11-28T18:33:13.6704003Z test 309
+2026-11-28T18:33:13.6704153Z       Start 309: SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState
+2026-11-28T18:33:13.6704160Z 
+2026-11-28T18:33:13.6705088Z 309: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6705639Z 309: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6705743Z 309: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6717150Z 309: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6717335Z 309: Note: Google Test filter = SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState
+2026-11-28T18:33:13.6717426Z 309: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6717516Z 309: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6717595Z 309: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6717792Z 309: [ RUN      ] SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState
+2026-11-28T18:33:13.6718004Z 309: [       OK ] SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState (0 ms)
+2026-11-28T18:33:13.6718149Z 309: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6718211Z 309: 
+2026-11-28T18:33:13.6718337Z 309: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6718450Z 309: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6718519Z 309: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6718776Z 68/70 Test #309: SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState .....................   Passed    0.00 sec
+2026-11-28T18:33:13.6718836Z test 310
+2026-11-28T18:33:13.6718989Z       Start 310: SwarmStateCache.EpochChangeResetsWindowButRollbackFails
+2026-11-28T18:33:13.6718995Z 
+2026-11-28T18:33:13.6719740Z 310: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.EpochChangeResetsWindowButRollbackFails" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6720155Z 310: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6720240Z 310: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6730508Z 310: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6730746Z 310: Note: Google Test filter = SwarmStateCache.EpochChangeResetsWindowButRollbackFails
+2026-11-28T18:33:13.6730872Z 310: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6730970Z 310: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6731060Z 310: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6731244Z 310: [ RUN      ] SwarmStateCache.EpochChangeResetsWindowButRollbackFails
+2026-11-28T18:33:13.6731586Z 310: [       OK ] SwarmStateCache.EpochChangeResetsWindowButRollbackFails (0 ms)
+2026-11-28T18:33:13.6731697Z 310: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6731802Z 310: 
+2026-11-28T18:33:13.6731899Z 310: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6732227Z 310: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6732309Z 310: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6732954Z 69/70 Test #310: SwarmStateCache.EpochChangeResetsWindowButRollbackFails ....................   Passed    0.00 sec
+2026-11-28T18:33:13.6733036Z test 311
+2026-11-28T18:33:13.6733201Z       Start 311: SwarmStateCache.PeerBecomesStaleAfterTimeout
+2026-11-28T18:33:13.6733210Z 
+2026-11-28T18:33:13.6734152Z 311: Test command: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests/Release/test_edge_swarm "--gtest_filter=SwarmStateCache.PeerBecomesStaleAfterTimeout" "--gtest_also_run_disabled_tests"
+2026-11-28T18:33:13.6734616Z 311: Working Directory: /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/tests
+2026-11-28T18:33:13.6734706Z 311: Test timeout computed to be: 10000000
+2026-11-28T18:33:13.6743932Z 311: Running main() from /home/runner/work/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/UVA-GPS-Denied-Navigation-in-Dynamic-Environments/build/validation-linux-gcc/_deps/googletest-src/googletest/src/gtest_main.cc
+2026-11-28T18:33:13.6744126Z 311: Note: Google Test filter = SwarmStateCache.PeerBecomesStaleAfterTimeout
+2026-11-28T18:33:13.6744214Z 311: [==========] Running 1 test from 1 test suite.
+2026-11-28T18:33:13.6744309Z 311: [----------] Global test environment set-up.
+2026-11-28T18:33:13.6744418Z 311: [----------] 1 test from SwarmStateCache
+2026-11-28T18:33:13.6744563Z 311: [ RUN      ] SwarmStateCache.PeerBecomesStaleAfterTimeout
+2026-11-28T18:33:13.6744742Z 311: [       OK ] SwarmStateCache.PeerBecomesStaleAfterTimeout (0 ms)
+2026-11-28T18:33:13.6744863Z 311: [----------] 1 test from SwarmStateCache (0 ms total)
+2026-11-28T18:33:13.6744940Z 311: 
+2026-11-28T18:33:13.6745050Z 311: [----------] Global test environment tear-down
+2026-11-28T18:33:13.6745158Z 311: [==========] 1 test from 1 test suite ran. (0 ms total)
+2026-11-28T18:33:13.6745240Z 311: [  PASSED  ] 1 test.
+2026-11-28T18:33:13.6745474Z 70/70 Test #311: SwarmStateCache.PeerBecomesStaleAfterTimeout ...............................   Passed    0.00 sec
+2026-11-28T18:33:13.6749113Z 
+2026-11-28T18:33:13.6749228Z The following tests passed:
+2026-11-28T18:33:13.6749359Z 	EdgePeerProtocol.ValidHeartbeatParse
+2026-11-28T18:33:13.6749554Z 	EdgePeerProtocol.JsonEncodeDecodeGenericMode
+2026-11-28T18:33:13.6749697Z 	EdgePeerProtocol.CborEncodeDecodeHeartbeat
+2026-11-28T18:33:13.6749816Z 	EdgePeerProtocol.MalformedCborRejected
+2026-11-28T18:33:13.6749980Z 	EdgePeerProtocol.CborPacketEquivalenceObstacleDigest
+2026-11-28T18:33:13.6750100Z 	EdgePeerProtocol.SerializationModeSwitching
+2026-11-28T18:33:13.6750273Z 	EdgePeerProtocol.CborBoundedPacketEnforcement
+2026-11-28T18:33:13.6750436Z 	EdgePeerProtocol.CborStalePacketRejectedByCache
+2026-11-28T18:33:13.6750548Z 	EdgePeerProtocol.MalformedPacketRejected
+2026-11-28T18:33:13.6750671Z 	EdgePeerProtocol.JsonVsCborBenchmarkSamples
+2026-11-28T18:33:13.6750782Z 	EdgePeerProtocol.UnknownPacketTypeRejected
+2026-11-28T18:33:13.6750898Z 	EdgePeerProtocol.ExpiredPacketRejected
+2026-11-28T18:33:13.6751012Z 	EdgePeerProtocol.OversizedPacketRejected
+2026-11-28T18:33:13.6751140Z 	EdgePeerProtocol.StaleSequenceRejected
+2026-11-28T18:33:13.6751303Z 	EdgePeerProtocol.OutboundSequenceExhaustionNeverWraps
+2026-11-28T18:33:13.6751431Z 	EdgePeerProtocol.CborUint32TruncationRejected
+2026-11-28T18:33:13.6751580Z 	EdgePeerProtocol.ExpirationArithmeticDoesNotWrap
+2026-11-28T18:33:13.6751773Z 	PeerPacketAuth.RevokedSenderRejectedDespiteValidPerNodeHmac
+2026-11-28T18:33:13.6752298Z 	PeerPacketAuth.RevokedSenderRejectedDespiteValidPublicSignature
+2026-11-28T18:33:13.6752470Z 	PeerPacketAuth.PublicKeyReplacementRejectsOldKeyAndOldEpoch
+2026-11-28T18:33:13.6752722Z 	PeerPacketAuth.PublicKeyModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.6752963Z 	PeerPacketAuth.MonocypherPublicKeyVerifiesTwoIndependentSenders
+2026-11-28T18:33:13.6753168Z 	PeerPacketAuth.MonocypherPublicKeyRejectsImpersonationAndTampering
+2026-11-28T18:33:13.6753381Z 	PeerPacketAuth.MonocypherPublicKeyRejectsMalformedSignatureBytes
+2026-11-28T18:33:13.6753591Z 	PeerPacketAuth.MonocypherPublicKeyRejectsDowngradeAndUnknownPeers
+2026-11-28T18:33:13.6753756Z 	PeerPacketAuth.PerNodeModeParsesAndDisplaysCorrectly
+2026-11-28T18:33:13.6753962Z 	PeerPacketAuth.PerNodeHmacAcceptsProvisionedIndependentSenders
+2026-11-28T18:33:13.6754143Z 	PeerPacketAuth.PerNodeHmacRejectsInsiderSenderSubstitution
+2026-11-28T18:33:13.6754324Z 	PeerPacketAuth.PerNodeHmacHasNoSharedKeyOrUnsignedFallback
+2026-11-28T18:33:13.6754474Z 	PeerPacketAuth.PerNodeHmacRejectsUnknownAndWrongKeys
+2026-11-28T18:33:13.6754653Z 	PeerPacketAuth.PerNodeHmacRejectsMissingOrWeakSigningKey
+2026-11-28T18:33:13.6754835Z 	PeerPacketAuth.EpochDerivedKeyMatchesIndependentKnownAnswer
+2026-11-28T18:33:13.6755078Z 	PeerPacketAuth.BoundedPreviousEpochAdmissionCannotRollBackSenderLedger
+2026-11-28T18:33:13.6755289Z 	PeerPacketAuth.PerNodeProvisioningRejectsReuseAndIsTransactional
+2026-11-28T18:33:13.6755409Z 	PeerPacketAuth.HmacSignedPacketVerifies
+2026-11-28T18:33:13.6755518Z 	PeerPacketAuth.TamperedPayloadRejected
+2026-11-28T18:33:13.6755625Z 	PeerPacketAuth.TamperedSenderRejected
+2026-11-28T18:33:13.6755767Z 	PeerPacketAuth.MissingSignatureRejectedInEdgeSwarm
+2026-11-28T18:33:13.6755939Z 	PeerPacketAuth.UnsignedAllowedOnlyInSimulationWhenConfigured
+2026-11-28T18:33:13.6756034Z 	PeerPacketAuth.StaleTrustEpochRejected
+2026-11-28T18:33:13.6756128Z 	PeerPacketAuth.StaleSequenceRejected
+2026-11-28T18:33:13.6756247Z 	PeerPacketAuth.FutureTimestampBoundDoesNotGrowWithTtl
+2026-11-28T18:33:13.6756366Z 	PeerPacketAuth.SenderControlledTtlHasAnUpperBound
+2026-11-28T18:33:13.6756452Z 	PeerPacketAuth.StaleTimestampBoundary
+2026-11-28T18:33:13.6756564Z 	PeerPacketAuth.ZeroClockSkewIsStrictNotDisabled
+2026-11-28T18:33:13.6756674Z 	PeerPacketAuth.AuthenticateBeforeClassifyingReplay
+2026-11-28T18:33:13.6756820Z 	PeerPacketAuth.ValidReorderedPacketRejectedByStrictSequence
+2026-11-28T18:33:13.6756966Z 	PeerPacketAuth.SharedSecretDoesNotAttributeOnePhysicalSender
+2026-11-28T18:33:13.6757130Z 	PeerPacketAuth.SlidingWindowAdmissionAuthenticatesBeforeCacheUpdate
+2026-11-28T18:33:13.6757253Z 	PeerPacketAuth.SyntheticPacketReorderingAndLossStudy
+2026-11-28T18:33:13.6757335Z 	PeerPacketAuth.HmacSha256KnownAnswer
+2026-11-28T18:33:13.6757448Z 	PeerPacketAuth.InProcessComponentLatencySamples
+2026-11-28T18:33:13.6757551Z 	PeerPacketAuth.PqcPlaceholderReturnsUnsupported
+2026-11-28T18:33:13.6757660Z 	PeerPacketAuth.AuthFailurePreventsCacheUpdate
+2026-11-28T18:33:13.6757810Z 	PeerPacketAuth.EmergencyCorridorRequiresAuthBeforePeerAction
+2026-11-28T18:33:13.6757953Z 	SwarmStateCache.AuthenticatedClockSkewMatchesFreshnessWindow
+2026-11-28T18:33:13.6758074Z 	SwarmStateCache.ReplayMemorySurvivesShortPeerExpiry
+2026-11-28T18:33:13.6758247Z 	SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction
+2026-11-28T18:33:13.6758410Z 	SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry
+2026-11-28T18:33:13.6758530Z 	SwarmStateCache.VolatileClearDoesNotResetReplayLedger
+2026-11-28T18:33:13.6758672Z 	SwarmStateCache.DurableReplayWindowSurvivesRestartAndClear
+2026-11-28T18:33:13.6758848Z 	SwarmStateCache.AuthenticatedJournalRejectsWrongKeyAndModifiedRecord
+2026-11-28T18:33:13.6758949Z 	SwarmStateCache.MissingReplayJournalFailsClosed
+2026-11-28T18:33:13.6759052Z 	SwarmStateCache.TornReplayJournalFailsClosed
+2026-11-28T18:33:13.6759169Z 	SwarmStateCache.DurableReplayWindowSurvivesPeerExpiry
+2026-11-28T18:33:13.6759354Z 	SwarmStateCache.SlidingWindowAcceptsUnseenReorderingAndRejectsDuplicates
+2026-11-28T18:33:13.6759544Z 	SwarmStateCache.SlidingWindowBoundsOldPacketsAndLargeJumps
+2026-11-28T18:33:13.6759671Z 	SwarmStateCache.ReorderedPacketsDoNotRollbackPeerState
+2026-11-28T18:33:13.6759832Z 	SwarmStateCache.EpochChangeResetsWindowButRollbackFails
+2026-11-28T18:33:13.6759932Z 	SwarmStateCache.PeerBecomesStaleAfterTimeout
+2026-11-28T18:33:13.6760717Z 
+2026-11-28T18:33:13.6760860Z 100% tests passed, 0 tests failed out of 70
+2026-11-28T18:33:13.6760865Z 
+2026-11-28T18:33:13.6760959Z Label Time Summary:
+2026-11-28T18:33:13.6761048Z unit    =   0.10 sec*proc (70 tests)
+2026-11-28T18:33:13.6761053Z 
+2026-11-28T18:33:13.6761154Z Total Test time (real) =   0.12 sec
+2026-11-28T18:33:13.6788633Z ##[group]Run set -euxo pipefail
+2026-11-28T18:33:13.6788756Z [36;1mset -euxo pipefail[0m
