@@ -206,11 +206,12 @@ void apply_edge_protocol_config(NodeConfig& cfg) {
             drone::utils::simple_json::extract_bool(content, "derive_per_node_epoch_keys")) {
         cfg.edge_auth.derive_per_node_epoch_keys = *derive;
     }
-    if (const auto deadline = drone::utils::simple_json::extract_u64(
-            content, "previous_epoch_accept_until_ms")) {
-        cfg.edge_auth.previous_epoch_accept_until_ms = *deadline;
+    if (const auto deadline =
+            drone::utils::simple_json::extract_u64(content, "previous_epoch_accept_until_ms")) {
+        cfg.edge_auth.previous_epoch_accept_until_ms = deadline;
     }
-    if (const auto ledger = drone::utils::simple_json::extract_string(content, "replay_ledger_path")) {
+    if (const auto ledger =
+            drone::utils::simple_json::extract_string(content, "replay_ledger_path")) {
         cfg.edge_auth.replay_ledger_path = *ledger;
     }
     if (const auto initialize =
@@ -1189,8 +1190,8 @@ int run_main(int argc, char** argv) {
             return 1;
         }
 #ifndef _WIN32
-        constexpr auto untrusted_permissions = std::filesystem::perms::group_all |
-                                               std::filesystem::perms::others_all;
+        constexpr auto untrusted_permissions =
+            std::filesystem::perms::group_all | std::filesystem::perms::others_all;
         if ((status.permissions() & untrusted_permissions) != std::filesystem::perms::none) {
             spdlog::error("Per-node HMAC provisioning must not grant group or other permissions");
             return 1;
@@ -1202,8 +1203,9 @@ int run_main(int argc, char** argv) {
             return 1;
         }
         std::ifstream keys(*key_file);
-        if (!keys || !drone::security::loadPerNodeHmacProvisioning(
-                          keys, edge_auth_cfg, cfg.drone_id).accepted()) {
+        const auto loaded =
+            drone::security::loadPerNodeHmacProvisioning(keys, edge_auth_cfg, cfg.drone_id);
+        if (!keys.is_open() || !loaded.accepted()) {
             spdlog::error("Per-node HMAC provisioning is invalid");
             return 1;
         }
@@ -1215,7 +1217,7 @@ int run_main(int argc, char** argv) {
                          [](unsigned char ch) { return std::isxdigit(ch) != 0; }) ||
             std::all_of(journal_key->begin(), journal_key->end(),
                         [](char ch) { return ch == '0'; })) {
-            spdlog::error("DRONE_EDGE_REPLAY_LEDGER_KEY requires 64 hex characters and a nonzero key");
+            spdlog::error("DRONE_EDGE_REPLAY_LEDGER_KEY requires a nonzero 64-character hex key");
             return 1;
         }
         edge_auth_cfg.replay_ledger_integrity_key = *journal_key;
