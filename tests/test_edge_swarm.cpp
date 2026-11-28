@@ -1387,6 +1387,67 @@ TEST(PeerPacketAuth, WireAdmissionRejectionsPreservePeerAndConsensusState) {
     EXPECT_TRUE(manager.should_apply_collective_action());
 }
 
+TEST(PeerPacketAuth, InProcessRejectionTimingCharacterization) {
+    auto cfg = auth_config();
+    auto valid = heartbeat(7, 10000, 1);
+    ASSERT_TRUE(signPacket(valid, cfg).accepted());
+    auto invalid_mac = valid;
+    invalid_mac.sequence_number = 2;
+    auto wrong_epoch = valid;
+    wrong_epoch.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(wrong_epoch, cfg).accepted());
+    auto stale = valid;
+    stale.timestamp_ms = 6999;
+    ASSERT_TRUE(signPacket(stale, cfg).accepted());
+    auto future = valid;
+    future.timestamp_ms = 12001;
+    ASSERT_TRUE(signPacket(future, cfg).accepted());
+    auto unsigned_packet = valid;
+    unsigned_packet.auth_hook = "unsigned";
+    struct Case {
+        const char* name;
+        EdgePeerPacket packet;
+        PacketAuthResult expected;
+    };
+    const std::array<Case, 6> cases = {{
+        {"valid", valid, PacketAuthResult::ACCEPTED},
+        {"invalid_mac", invalid_mac, PacketAuthResult::INVALID_SIGNATURE},
+        {"wrong_epoch", wrong_epoch, PacketAuthResult::STALE_EPOCH},
+        {"stale", stale, PacketAuthResult::STALE_TIMESTAMP},
+        {"future", future, PacketAuthResult::FUTURE_TIMESTAMP},
+        {"unsigned", unsigned_packet, PacketAuthResult::MISSING_SIGNATURE},
+    }};
+    constexpr size_t samples = 10000;
+    std::array<std::vector<uint64_t>, 6> durations;
+    for (auto& values : durations) {
+        values.reserve(samples);
+    }
+    // Rotate case order per round to reduce systematic ordering bias.
+    for (size_t sample = 0; sample < samples; ++sample) {
+        for (size_t index = 0; index < cases.size(); ++index) {
+            const size_t selected = (index + sample) % cases.size();
+            const auto& item = cases[selected];
+            const auto begin = std::chrono::steady_clock::now();
+            const auto result = verifyPacket(item.packet, cfg, 10000);
+            const auto end = std::chrono::steady_clock::now();
+            ASSERT_EQ(result.result, item.expected);
+            const auto ns =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();
+            durations[selected].push_back(static_cast<uint64_t>(ns));
+        }
+    }
+    for (size_t index = 0; index < cases.size(); ++index) {
+        auto& values = durations[index];
+        std::sort(values.begin(), values.end());
+        const auto sum = std::accumulate(values.begin(), values.end(), 0.0);
+        std::cout << "[peer-auth-reject-timing] case=" << cases[index].name;
+        std::cout << " n=" << values.size() << " mean_ns=" << sum / static_cast<double>(samples);
+        std::cout << " p50_ns=" << values[values.size() / 2];
+        std::cout << " p95_ns=" << values[values.size() * 95 / 100];
+        std::cout << " p99_ns=" << values[values.size() * 99 / 100] << '\n';
+    }
+}
+
 TEST(PeerPacketAuth, BoundedHoldoverRejectsExhaustionAndTimestampOverflow) {
     const PeerClockHoldoverPolicy policy{7200000, 100, 100, 500};
     const auto at_limit = read_peer_clock_holdover(10000, 4000000, policy);
