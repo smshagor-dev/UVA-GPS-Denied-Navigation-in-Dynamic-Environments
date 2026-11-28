@@ -1152,7 +1152,8 @@ void V2XMeshNetwork::configure_packet_auth(drone::security::PacketAuthConfig cfg
     if (!packet_auth_config_.replay_ledger_path.empty()) {
         const bool ready = edge_state_cache_.configure_replay_ledger(
             packet_auth_config_.replay_ledger_path,
-            packet_auth_config_.initialize_new_replay_ledger);
+            packet_auth_config_.initialize_new_replay_ledger,
+            packet_auth_config_.replay_ledger_integrity_key);
         if (!ready && logger_) {
             logger_->error("V2X replay journal unavailable; rejecting peer packets");
         }
