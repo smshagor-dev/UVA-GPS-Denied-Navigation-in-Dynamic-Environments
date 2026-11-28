@@ -194,6 +194,26 @@ void apply_edge_protocol_config(NodeConfig& cfg) {
     if (const auto skew = drone::utils::simple_json::extract_u64(content, "max_clock_skew_ms")) {
         cfg.edge_auth.max_clock_skew_ms = *skew;
     }
+    auto& holdover = cfg.edge_auth.clock_holdover;
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_max_elapsed_ms")) {
+        holdover.max_elapsed_ms = *value;
+    }
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_initial_error_ms")) {
+        holdover.initial_uncertainty_ms = *value;
+    }
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_max_error_ms")) {
+        holdover.max_uncertainty_ms = *value;
+    }
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_bound_ppm")) {
+        if (*value > 1000000u) {
+            throw std::invalid_argument("clock holdover oscillator bound outside range");
+        }
+        holdover.oscillator_bound_ppm = static_cast<uint32_t>(*value);
+    }
     if (const auto ttl = drone::utils::simple_json::extract_u64(content, "max_packet_ttl_ms")) {
         if (*ttl > 0 && *ttl <= std::numeric_limits<uint32_t>::max()) {
             cfg.edge_auth.max_packet_ttl_ms = static_cast<uint32_t>(*ttl);
