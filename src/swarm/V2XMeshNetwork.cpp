@@ -872,7 +872,7 @@ std::vector<uint8_t> V2XMeshNetwork::build_heartbeat_payload() const {
 bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {
     if (packet.sequence_number == 0u) {
         if (logger_) {
-            logger_->warn("V2X outbound edge sequence exhausted; provision a new epoch before restart");
+            logger_->warn("V2X outbound sequence exhausted; provision a new epoch before restart");
         }
         return false;
     }
