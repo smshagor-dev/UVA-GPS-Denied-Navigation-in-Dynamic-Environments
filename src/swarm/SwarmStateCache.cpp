@@ -74,8 +74,7 @@ SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket&
     // Durable mode additionally writes and syncs before committing the record.
     const uint32_t high =
         reordered && old.has_value() ? old->highest_sequence : packet.sequence_number;
-    const ReplayLedgerRecord record{packet.sender_id, packet.trust_epoch, high,
-                                    next_replay_bitmap};
+    const ReplayLedgerRecord record{packet.sender_id, packet.trust_epoch, high, next_replay_bitmap};
     if (!replay_journal_.persist(record)) {
         result.reason = "replay journal write failed";
         return result;
@@ -178,7 +177,7 @@ void SwarmStateCache::configure_freshness(SwarmCacheFreshnessPolicy policy) {
 }
 
 bool SwarmStateCache::configure_replay_ledger(const std::string& path, bool initialize_new,
-                                               std::string_view integrity_key) {
+                                            std::string_view integrity_key) {
     std::lock_guard lock(mutex_);
     if (replay_journal_.peer_count() != 0u || !peers_.empty()) {
         // Activating durability after admission would miss historical packets,
