@@ -29,7 +29,7 @@ struct ReplayLedgerRecord {
     uint64_t bitmap{1u};
 };
 
-// Replay ledger: volatile by default; optional single-writer append-only journal on trusted local storage.
+// Replay ledger: volatile by default, with an optional durable journal on trusted storage.
 // All callers synchronize access externally. Malformed/torn writes fail closed.
 class ReplayJournal {
 public:
@@ -190,9 +190,10 @@ private:
         if (file == nullptr) {
             return false;
         }
-        const std::string header = key.empty()
-            ? std::string(kVersion) + "\n"
-            : std::string(kAuthenticatedVersion) + " " + hex_tag(genesis_tag(key)) + "\n";
+        std::string header = std::string(kVersion) + "\n";
+        if (!key.empty()) {
+            header = std::string(kAuthenticatedVersion) + " " + hex_tag(genesis_tag(key)) + "\n";
+        }
         const bool written = std::fwrite(header.data(), 1, header.size(), file) == header.size();
         const bool synced = written && flush_durable(file);
         const bool closed = std::fclose(file) == 0;
