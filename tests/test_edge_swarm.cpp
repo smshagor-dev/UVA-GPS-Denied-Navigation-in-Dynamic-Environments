@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <vector>
 #include <utility>
 
@@ -597,6 +598,117 @@ TEST(PeerPacketAuth, PerNodeHmacRejectsMissingOrWeakSigningKey) {
     EXPECT_EQ(signPacket(packet, sender).result, PacketAuthResult::MISSING_SIGNATURE);
     sender.local_signing_secret = std::string(32, 'A');
     EXPECT_EQ(signPacket(packet, sender).result, PacketAuthResult::ACCEPTED);
+}
+
+TEST(PeerPacketAuth, EpochDerivedKeyMatchesIndependentKnownAnswer) {
+    auto cfg = auth_config();
+    cfg.mode = AuthMode::PER_NODE_HMAC_SHA256;
+    cfg.local_node_id = 7;
+    cfg.local_signing_secret = std::string(32, 'A');
+    cfg.trust_epoch = 2;
+    cfg.derive_per_node_epoch_keys = true;
+    auto packet = heartbeat(7, 10000, 1);
+    packet.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    // HKDF-SHA256 vector generated independently with Python hmac/hashlib and
+    // struct.pack(">IQ", 7, 2), using the documented salt and info label.
+    constexpr std::array<uint8_t, 32> expected{
+        0x22, 0xd5, 0xda, 0xff, 0xea, 0x5a, 0x7f, 0x1f,
+        0xf6, 0x22, 0x77, 0xc6, 0x3f, 0x7e, 0x2a, 0x25,
+        0x87, 0x05, 0x96, 0xc9, 0xd1, 0x4f, 0x5b, 0x92,
+        0x90, 0xf3, 0x1f, 0xe2, 0xa8, 0x69, 0xdb, 0xe1};
+    auto direct = cfg;
+    direct.derive_per_node_epoch_keys = false;
+    direct.local_signing_secret = std::string(
+        reinterpret_cast<const char*>(expected.data()), expected.size());
+    auto direct_packet = packet;
+    ASSERT_TRUE(signPacket(direct_packet, direct).accepted());
+    EXPECT_EQ(packet.auth_hook.substr(packet.auth_hook.find(':') + 1u),
+              direct_packet.auth_hook.substr(direct_packet.auth_hook.find(':') + 1u));
+    direct.trusted_node_secrets.emplace(7u, direct.local_signing_secret);
+    EXPECT_EQ(verifyPacket(packet, direct, 10000).result,
+              PacketAuthResult::INVALID_SIGNATURE);
+}
+
+TEST(PeerPacketAuth, BoundedPreviousEpochAdmissionCannotRollBackSenderLedger) {
+    auto sender = auth_config();
+    sender.mode = AuthMode::PER_NODE_HMAC_SHA256;
+    sender.local_node_id = 7;
+    sender.local_signing_secret = std::string(32, 'A');
+    sender.derive_per_node_epoch_keys = true;
+    auto receiver = sender;
+    receiver.local_node_id = 9;
+    receiver.local_signing_secret = std::string(32, 'C');
+    receiver.trust_epoch = 2;
+    receiver.previous_epoch_accept_until_ms = 10020;
+    receiver.trusted_node_secrets.emplace(7u, std::string(32, 'A'));
+    receiver.trusted_node_secrets.emplace(8u, std::string(32, 'B'));
+    ASSERT_TRUE(validatePacketAuthConfig(receiver).accepted());
+    auto old = heartbeat(7, 10000, 1);
+    auto old_next = heartbeat(7, 10000, 2);
+    ASSERT_TRUE(signPacket(old, sender).accepted());
+    ASSERT_TRUE(signPacket(old_next, sender).accepted());
+    EXPECT_TRUE(verifyPacket(old, receiver, 10020).accepted());
+    EXPECT_EQ(verifyPacket(old, receiver, 10021).result, PacketAuthResult::STALE_EPOCH);
+    SwarmStateCache cache;
+    cache.configure_freshness({receiver.max_clock_skew_ms, receiver.max_packet_ttl_ms});
+    ASSERT_TRUE(verifyPacket(old, receiver, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(old, 10000).accepted);
+    EXPECT_FALSE(cache.observe_packet(old, 10000).accepted);
+    sender.trust_epoch = 2;
+    auto current = heartbeat(7, 10000, 0);
+    current.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(current, sender).accepted());
+    ASSERT_TRUE(verifyPacket(current, receiver, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(current, 10000).accepted);
+    ASSERT_TRUE(verifyPacket(old_next, receiver, 10000).accepted());
+    EXPECT_FALSE(cache.observe_packet(old_next, 10000).accepted);
+    EXPECT_EQ(cache.last_sequence_number(7).value_or(1), 0u);
+    EXPECT_EQ(cache.peer_state(7)->trust_epoch, 2u);
+    auto impersonator = sender;
+    impersonator.local_node_id = 8; // Still holds only sender 7's root.
+    auto forged = heartbeat(8, 10000, 1);
+    forged.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(forged, impersonator).accepted());
+    EXPECT_EQ(verifyPacket(forged, receiver, 10000).result,
+              PacketAuthResult::INVALID_SIGNATURE);
+    receiver.revoked_sender_ids.insert(7);
+    EXPECT_EQ(verifyPacket(current, receiver, 10000).result,
+              PacketAuthResult::UNTRUSTED_SENDER);
+    EXPECT_EQ(verifyPacket(old, receiver, 10000).result,
+              PacketAuthResult::UNTRUSTED_SENDER);
+}
+
+TEST(PeerPacketAuth, PerNodeProvisioningRejectsReuseAndIsTransactional) {
+    auto cfg = auth_config();
+    cfg.mode = AuthMode::PER_NODE_HMAC_SHA256;
+    cfg.derive_per_node_epoch_keys = true;
+    const auto local = std::string("local 7 ") + std::string(64, 'a') + "\n";
+    const auto peer = std::string("peer 8 ") + std::string(64, 'b') + "\n";
+    std::istringstream valid(local + peer + "revoke 12\n");
+    ASSERT_TRUE(loadPerNodeHmacProvisioning(valid, cfg, 7).accepted());
+    EXPECT_EQ(cfg.local_node_id, 7u);
+    EXPECT_EQ(cfg.local_signing_secret.size(), 32u);
+    EXPECT_EQ(cfg.trusted_node_secrets.size(), 1u);
+    EXPECT_TRUE(cfg.revoked_sender_ids.contains(12));
+    auto previous = cfg;
+    std::istringstream reused(local + "peer 8 " + std::string(64, 'a') + "\n");
+    EXPECT_FALSE(loadPerNodeHmacProvisioning(reused, cfg, 7).accepted());
+    std::istringstream duplicated(local + peer + peer);
+    EXPECT_FALSE(loadPerNodeHmacProvisioning(duplicated, cfg, 7).accepted());
+    std::istringstream revoked_local(local + peer + "revoke 7\n");
+    EXPECT_FALSE(loadPerNodeHmacProvisioning(revoked_local, cfg, 7).accepted());
+    EXPECT_EQ(cfg.local_signing_secret, previous.local_signing_secret);
+    EXPECT_EQ(cfg.trusted_node_secrets, previous.trusted_node_secrets);
+    EXPECT_EQ(cfg.revoked_sender_ids, previous.revoked_sender_ids);
+}
+
+TEST(EdgePeerProtocol, OutboundSequenceExhaustionNeverWraps) {
+    std::atomic<uint64_t> counter{std::numeric_limits<uint32_t>::max() - 1u};
+    EXPECT_EQ(reserve_edge_sequence(counter), std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(reserve_edge_sequence(counter), 0u);
+    EXPECT_EQ(reserve_edge_sequence(counter), 0u);
+    EXPECT_EQ(counter.load(), std::numeric_limits<uint32_t>::max());
 }
 
 TEST(PeerPacketAuth, HmacSignedPacketVerifies) {
