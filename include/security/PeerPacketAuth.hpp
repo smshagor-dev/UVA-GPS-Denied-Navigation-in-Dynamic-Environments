@@ -50,6 +50,11 @@ struct PacketAuthConfig {
     uint32_t local_node_id{0};
     std::string local_signing_secret{};
     std::unordered_map<uint32_t, std::string> trusted_node_secrets{};
+    // Opt-in wire-incompatible epoch-derived per-node HMAC. Roots must be independent.
+    bool derive_per_node_epoch_keys{false};
+    // Receiver may accept the immediate previous epoch until this trusted wall-clock deadline.
+    // The replay ledger still rejects epoch rollback after a sender advances.
+    std::optional<uint64_t> previous_epoch_accept_until_ms{};
     // Monocypher curve25519 EdDSA+BLAKE2b, NOT standard Ed25519.
     std::optional<std::array<uint8_t, 32>> local_eddsa_seed{};
     std::unordered_map<uint32_t, std::array<uint8_t, 32>> trusted_node_public_keys{};
@@ -84,8 +89,10 @@ monocypherPublicKeyFromSeed(std::array<uint8_t, 32> secret_seed);
                                           const std::vector<uint8_t>& data);
 [[nodiscard]] std::array<uint8_t, 32>
 canonicalPayloadHash(const drone::swarm::EdgePeerPacket& packet);
+[[nodiscard]] PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config);
 [[nodiscard]] PacketAuthOutcome validateTrustEpoch(const drone::swarm::EdgePeerPacket& packet,
-                                                   const PacketAuthConfig& config);
+                                                   const PacketAuthConfig& config,
+                                                   std::optional<uint64_t> now_ms = std::nullopt);
 [[nodiscard]] PacketAuthOutcome
 validateNonceOrSequence(const drone::swarm::EdgePeerPacket& packet,
                         std::optional<uint32_t> last_sequence_number);
