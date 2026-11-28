@@ -88,8 +88,8 @@ std::optional<double> extract_number(const std::string& content, const std::stri
 }
 
 // Integer fields require a complete decimal token, without a double conversion.
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 template <typename Integer>
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::optional<Integer> extract_integer(const std::string& content, const std::string& key) {
     const std::regex pattern("\"" + key + "\"\\s*:\\s*(-?[0-9]+)\\s*[,}]", std::regex::icase);
     std::smatch match;
