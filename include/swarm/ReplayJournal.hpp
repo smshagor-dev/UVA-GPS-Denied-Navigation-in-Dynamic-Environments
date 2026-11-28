@@ -42,8 +42,10 @@ struct ReplayWindowUpdate {
 };
 
 // Pure production bitmap decision; callers commit the result under the cache mutex.
-[[nodiscard]] inline ReplayWindowUpdate classify_replay_sequence(const ReplayLedgerRecord& old,
-                                                                 uint32_t sequence) {
+using ReplayRecord = ReplayLedgerRecord;
+
+[[nodiscard]] inline ReplayWindowUpdate classify_replay_sequence(const ReplayRecord& old,
+                                                                uint32_t sequence) {
     constexpr uint32_t window_size = 64u;
     if (sequence > old.highest_sequence) {
         const auto advance = sequence - old.highest_sequence;

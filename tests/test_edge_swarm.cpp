@@ -858,6 +858,93 @@ TEST(EdgePeerProtocol, CborUint32TruncationRejected) {
     EXPECT_EQ(parsed.error, "cbor integer field exceeds uint32 range");
 }
 
+TEST(EdgePeerProtocol, RawWireLimitIsEnforcedBeforeDecode) {
+    auto json = serialize_edge_packet_json(heartbeat(7, 1000, 1));
+    ASSERT_LT(json.size(), kMaxEdgeWireBytes);
+    json.resize(kMaxEdgeWireBytes, ' ');
+    EXPECT_TRUE(parse_edge_packet_json(json).ok);
+    json.push_back(' ');
+    EXPECT_EQ(parse_edge_packet_json(json).error, "packet exceeds max size");
+    const std::vector<uint8_t> oversized(kMaxEdgeWireBytes + 1u, 0u);
+    EXPECT_EQ(parse_edge_packet_cbor(oversized).error, "packet exceeds max size");
+
+    SwarmStateCache cache;
+    auto packet = heartbeat(7, 1000, 1);
+    EXPECT_FALSE(cache.observe_packet(packet, 1000, kMaxEdgeWireBytes + 1u).accepted);
+    EXPECT_FALSE(cache.last_sequence_number(7).has_value());
+    EXPECT_TRUE(cache.observe_packet(packet, 1000, kMaxEdgeWireBytes).accepted);
+}
+
+TEST(EdgePeerProtocol, CborPayloadIntegerOverflowIsRejected) {
+    const auto wire = serialize_edge_packet_cbor(heartbeat(7, 1000, 1));
+    const std::array<uint8_t, 4> marker{0x88, 0x02, 0x00, 0xfb};
+    const auto at = std::search(wire.begin(), wire.end(), marker.begin(), marker.end());
+    ASSERT_NE(at, wire.end());
+    const std::array<std::vector<uint8_t>, 3> overflow = {{
+        {0x1a, 0x80, 0, 0, 0},
+        {0x3a, 0x80, 0, 0, 0},
+        {0x1b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff},
+    }};
+    for (const auto& encoded : overflow) {
+        std::vector<uint8_t> malformed(wire.begin(), at + 1);
+        malformed.insert(malformed.end(), encoded.begin(), encoded.end());
+        malformed.insert(malformed.end(), at + 2, wire.end());
+        EXPECT_FALSE(parse_edge_packet_cbor(malformed).ok);
+    }
+    const auto obstacle = serialize_edge_packet_cbor(obstacle_digest(8, 2000, 3));
+    // The test fixture ends in a fixed digest ID; use a serialized max-uint32
+    // field as an unambiguous marker for the unsigned payload boundary.
+    auto packet = obstacle_digest(8, 2000, 3);
+    auto payload = packet.obstacle_digest.value_or(ObstacleDigestPayload{});
+    payload.freshness_ms = std::numeric_limits<uint32_t>::max();
+    packet.obstacle_digest = payload;
+    const auto max_wire = serialize_edge_packet_cbor(packet);
+    ASSERT_TRUE(parse_edge_packet_cbor(max_wire).ok);
+    const std::array<uint8_t, 5> limit{0x1a, 0xff, 0xff, 0xff, 0xff};
+    const auto pos = std::search(max_wire.begin(), max_wire.end(), limit.begin(), limit.end());
+    ASSERT_NE(pos, max_wire.end());
+    std::vector<uint8_t> malformed(max_wire.begin(), pos);
+    malformed.insert(malformed.end(), {0x1b, 0, 0, 0, 1, 0, 0, 0, 0});
+    malformed.insert(malformed.end(), pos + 5, max_wire.end());
+    EXPECT_FALSE(parse_edge_packet_cbor(malformed).ok);
+    EXPECT_TRUE(parse_edge_packet_cbor(obstacle).ok);
+}
+
+TEST(EdgePeerProtocol, CborNonFinitePayloadIsRejected) {
+    auto packet = heartbeat(7, 1000, 1);
+    auto payload = packet.heartbeat.value_or(HeartbeatPayload{});
+    payload.battery_pct = std::numeric_limits<double>::infinity();
+    packet.heartbeat = payload;
+    EXPECT_FALSE(parse_edge_packet_cbor(serialize_edge_packet_cbor(packet)).ok);
+    payload.battery_pct = std::numeric_limits<double>::quiet_NaN();
+    packet.heartbeat = payload;
+    EXPECT_FALSE(parse_edge_packet_cbor(serialize_edge_packet_cbor(packet)).ok);
+}
+
+TEST(EdgePeerProtocol, JsonIntegerParsingIsExactAndRangeChecked) {
+    auto packet = heartbeat(7, std::numeric_limits<uint64_t>::max(), 1);
+    packet.trust_epoch = 9007199254740993ull;
+    const auto json = serialize_edge_packet_json(packet);
+    const auto parsed = parse_edge_packet_json(json);
+    ASSERT_TRUE(parsed.ok);
+    EXPECT_EQ(parsed.packet.timestamp_ms, packet.timestamp_ms);
+    EXPECT_EQ(parsed.packet.trust_epoch, packet.trust_epoch);
+    const std::string sender = "\"sender_id\":7";
+    const auto at = json.find(sender);
+    ASSERT_NE(at, std::string::npos);
+    for (const auto* token : {"4294967303", "-1", "7.5", "7e0"}) {
+        auto malformed = json;
+        malformed.replace(at, sender.size(), std::string("\"sender_id\":") + token);
+        EXPECT_FALSE(parse_edge_packet_json(malformed).ok);
+    }
+    auto malformed = json;
+    const std::string count = "\"peer_count\":2";
+    const auto count_at = malformed.find(count);
+    ASSERT_NE(count_at, std::string::npos);
+    malformed.replace(count_at, count.size(), "\"peer_count\":2147483648");
+    EXPECT_FALSE(parse_edge_packet_json(malformed).ok);
+}
+
 TEST(EdgePeerProtocol, ExpirationArithmeticDoesNotWrap) {
     auto packet = heartbeat(7, std::numeric_limits<uint64_t>::max() - 4, 1);
     packet.ttl_ms = 1000;
@@ -1311,7 +1398,7 @@ TEST(PeerPacketAuth, WireAdmissionRejectionsPreservePeerAndConsensusState) {
         if (!parsed.ok || !verifyPacket(parsed.packet, cfg, now).accepted()) {
             return false;
         }
-        if (!cache.observe_packet(parsed.packet, now).accepted) {
+        if (!cache.observe_packet(parsed.packet, now, wire.size()).accepted) {
             return false;
         }
         manager.observe_packet(parsed.packet, cache);

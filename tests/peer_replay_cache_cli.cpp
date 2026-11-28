@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
                 const bool authenticated =
                     parsed.ok && drone::security::verifyPacket(parsed.packet, auth, rx).accepted();
                 const bool accepted =
-                    authenticated && cache.observe_packet(parsed.packet, rx).accepted;
+                    authenticated && cache.observe_packet(parsed.packet, rx, wire.size()).accepted;
                 std::cout << fields[0] << ',' << fields[1] << ',' << fields[2] << ',' << fields[3];
                 std::cout << ',' << rx << ',' << (authenticated ? 1 : 0) << ',';
                 std::cout << (accepted ? 1 : 0) << '\n';
