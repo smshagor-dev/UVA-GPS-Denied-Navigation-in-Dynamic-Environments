@@ -671,14 +671,20 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
     }
     edge_rx_bytes_.fetch_add(msg.payload.size(), std::memory_order_relaxed);
 
-    const auto now_ms =
-        static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                  std::chrono::system_clock::now().time_since_epoch())
-                                  .count());
+    const auto clock = edge_clock_now();
+    if (!clock.has_value()) {
+        if (logger_) {
+            logger_->warn("V2X edge packet rejected: trusted clock holdover exhausted");
+        }
+        return;
+    }
+    const auto reading = clock.value_or(drone::security::PeerClockReading{});
+    const auto now_ms = reading.timestamp_ms;
 
     // Authenticate first; the cache performs atomic sliding-window replay admission.
     // Passing the monotonic watermark here would incorrectly reject valid reordering.
-    const auto auth = drone::security::verifyPacket(parsed.packet, packet_auth_config_, now_ms);
+    const auto auth = drone::security::verifyPacket(
+        parsed.packet, packet_auth_config_, now_ms, std::nullopt, reading.uncertainty_ms);
     {
         std::lock_guard lock(edge_serialization_metrics_mutex_);
         edge_serialization_metrics_.auth_mode =
@@ -869,6 +875,25 @@ std::vector<uint8_t> V2XMeshNetwork::build_heartbeat_payload() const {
     return p;
 }
 
+std::optional<drone::security::PeerClockReading> V2XMeshNetwork::edge_clock_now() const {
+    using namespace std::chrono;
+    if (packet_auth_config_.clock_holdover.max_elapsed_ms == 0u) {
+        const auto wall = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+        if (wall.count() < 0) {
+            return std::nullopt;
+        }
+        return drone::security::PeerClockReading{static_cast<uint64_t>(wall.count()), 0u};
+    }
+    const auto elapsed = duration_cast<milliseconds>(steady_clock::now() -
+                                                     edge_clock_anchor_steady_);
+    if (elapsed.count() < 0) {
+        return std::nullopt;
+    }
+    return drone::security::read_peer_clock_holdover(
+        edge_clock_anchor_ms_, static_cast<uint64_t>(elapsed.count()),
+        packet_auth_config_.clock_holdover);
+}
+
 bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {
     if (packet.sequence_number == 0u) {
         if (logger_) {
@@ -883,6 +908,14 @@ bool V2XMeshNetwork::broadcast_edge_packet(const EdgePeerPacket& packet) {
     }
     EdgeSerializationMetrics metrics;
     auto signed_packet = packet;
+    if (packet_auth_config_.clock_holdover.max_elapsed_ms != 0u) {
+        const auto clock = edge_clock_now();
+        if (!clock.has_value()) {
+            return false;
+        }
+        signed_packet.timestamp_ms =
+            clock.value_or(drone::security::PeerClockReading{}).timestamp_ms;
+    }
     if (packet_auth_config_.derive_per_node_epoch_keys) {
         // The configured packet-key epoch is distinct from firmware/telemetry state.
         signed_packet.trust_epoch = packet_auth_config_.trust_epoch;
@@ -1144,6 +1177,15 @@ void V2XMeshNetwork::configure_packet_auth(drone::security::PacketAuthConfig cfg
          cfg.mode == drone::security::AuthMode::MONOCYPHER_EDDSA_BLAKE2B) &&
         cfg.local_node_id != local_id_) {
         throw std::invalid_argument("per-node signing identity must match local UAV ID");
+    }
+    if (cfg.clock_holdover.max_elapsed_ms != 0u) {
+        const auto wall = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch());
+        if (wall.count() < 0) {
+            throw std::invalid_argument("invalid startup clock anchor");
+        }
+        edge_clock_anchor_ms_ = static_cast<uint64_t>(wall.count());
+        edge_clock_anchor_steady_ = std::chrono::steady_clock::now();
     }
     packet_auth_config_ = std::move(cfg);
     packet_auth_configured_ = true;
