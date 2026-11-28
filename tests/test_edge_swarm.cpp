@@ -612,22 +612,20 @@ TEST(PeerPacketAuth, EpochDerivedKeyMatchesIndependentKnownAnswer) {
     ASSERT_TRUE(signPacket(packet, cfg).accepted());
     // HKDF-SHA256 vector generated independently with Python hmac/hashlib and
     // struct.pack(">IQ", 7, 2), using the documented salt and info label.
-    constexpr std::array<uint8_t, 32> expected{
-        0x22, 0xd5, 0xda, 0xff, 0xea, 0x5a, 0x7f, 0x1f,
-        0xf6, 0x22, 0x77, 0xc6, 0x3f, 0x7e, 0x2a, 0x25,
-        0x87, 0x05, 0x96, 0xc9, 0xd1, 0x4f, 0x5b, 0x92,
-        0x90, 0xf3, 0x1f, 0xe2, 0xa8, 0x69, 0xdb, 0xe1};
+    constexpr std::array<uint8_t, 32> expected{0x22, 0xd5, 0xda, 0xff, 0xea, 0x5a, 0x7f, 0x1f,
+                                               0xf6, 0x22, 0x77, 0xc6, 0x3f, 0x7e, 0x2a, 0x25,
+                                               0x87, 0x05, 0x96, 0xc9, 0xd1, 0x4f, 0x5b, 0x92,
+                                               0x90, 0xf3, 0x1f, 0xe2, 0xa8, 0x69, 0xdb, 0xe1};
     auto direct = cfg;
     direct.derive_per_node_epoch_keys = false;
-    direct.local_signing_secret = std::string(
-        reinterpret_cast<const char*>(expected.data()), expected.size());
+    direct.local_signing_secret =
+        std::string(reinterpret_cast<const char*>(expected.data()), expected.size());
     auto direct_packet = packet;
     ASSERT_TRUE(signPacket(direct_packet, direct).accepted());
     EXPECT_EQ(packet.auth_hook.substr(packet.auth_hook.find(':') + 1u),
               direct_packet.auth_hook.substr(direct_packet.auth_hook.find(':') + 1u));
     direct.trusted_node_secrets.emplace(7u, direct.local_signing_secret);
-    EXPECT_EQ(verifyPacket(packet, direct, 10000).result,
-              PacketAuthResult::INVALID_SIGNATURE);
+    EXPECT_EQ(verifyPacket(packet, direct, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
 }
 
 TEST(PeerPacketAuth, BoundedPreviousEpochAdmissionCannotRollBackSenderLedger) {
@@ -664,19 +662,18 @@ TEST(PeerPacketAuth, BoundedPreviousEpochAdmissionCannotRollBackSenderLedger) {
     ASSERT_TRUE(verifyPacket(old_next, receiver, 10000).accepted());
     EXPECT_FALSE(cache.observe_packet(old_next, 10000).accepted);
     EXPECT_EQ(cache.last_sequence_number(7).value_or(1), 0u);
-    EXPECT_EQ(cache.peer_state(7)->trust_epoch, 2u);
+    const auto state = cache.peer_state(7);
+    ASSERT_TRUE(state.has_value());
+    EXPECT_EQ(state.value_or(CachedPeerState{}).trust_epoch, 2u);
     auto impersonator = sender;
     impersonator.local_node_id = 8; // Still holds only sender 7's root.
     auto forged = heartbeat(8, 10000, 1);
     forged.trust_epoch = 2;
     ASSERT_TRUE(signPacket(forged, impersonator).accepted());
-    EXPECT_EQ(verifyPacket(forged, receiver, 10000).result,
-              PacketAuthResult::INVALID_SIGNATURE);
+    EXPECT_EQ(verifyPacket(forged, receiver, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
     receiver.revoked_sender_ids.insert(7);
-    EXPECT_EQ(verifyPacket(current, receiver, 10000).result,
-              PacketAuthResult::UNTRUSTED_SENDER);
-    EXPECT_EQ(verifyPacket(old, receiver, 10000).result,
-              PacketAuthResult::UNTRUSTED_SENDER);
+    EXPECT_EQ(verifyPacket(current, receiver, 10000).result, PacketAuthResult::UNTRUSTED_SENDER);
+    EXPECT_EQ(verifyPacket(old, receiver, 10000).result, PacketAuthResult::UNTRUSTED_SENDER);
 }
 
 TEST(PeerPacketAuth, PerNodeProvisioningRejectsReuseAndIsTransactional) {
