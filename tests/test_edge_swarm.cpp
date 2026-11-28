@@ -777,6 +777,76 @@ TEST(SwarmStateCache, ReplayMemorySurvivesShortPeerExpiry) {
     EXPECT_EQ(replay.reason, "stale sequence number");
 }
 
+TEST(SwarmStateCache, VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction) {
+    SwarmStateCache cache;
+    auto cfg = auth_config();
+    cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+    for (uint32_t sender = 1; sender <= 32; ++sender) {
+        auto packet = heartbeat(sender, 10000, 1);
+        ASSERT_TRUE(signPacket(packet, cfg).accepted());
+        ASSERT_TRUE(verifyPacket(packet, cfg, 10000).accepted());
+        ASSERT_TRUE(cache.observe_packet(packet, 10000).accepted);
+    }
+    auto overflow = heartbeat(33, 10000, 1);
+    ASSERT_TRUE(signPacket(overflow, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(overflow, cfg, 10000).accepted());
+    EXPECT_FALSE(cache.observe_packet(overflow, 10000).accepted);
+    EXPECT_FALSE(cache.peer_state(33).has_value());
+    EXPECT_FALSE(cache.last_sequence_number(33).has_value());
+    EXPECT_EQ(cache.peer_count(), 32u);
+    for (uint32_t sender = 1; sender <= 32; ++sender) {
+        auto packet = heartbeat(sender, 10000, 1);
+        ASSERT_TRUE(signPacket(packet, cfg).accepted());
+        ASSERT_TRUE(verifyPacket(packet, cfg, 10001).accepted());
+        EXPECT_FALSE(cache.observe_packet(packet, 10001).accepted);
+        EXPECT_EQ(cache.last_sequence_number(sender).value_or(0), 1u);
+    }
+    auto next = heartbeat(1, 10001, 2);
+    ASSERT_TRUE(signPacket(next, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(next, cfg, 10001).accepted());
+    EXPECT_TRUE(cache.observe_packet(next, 10001).accepted);
+}
+
+TEST(SwarmStateCache, VolatileLedgerSurvivesNonMonotonicTimestampExpiry) {
+    SwarmStateCache cache;
+    auto cfg = auth_config();
+    cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+    auto first = heartbeat(7, 12000, 1);
+    first.ttl_ms = 5000;
+    auto second = heartbeat(7, 8000, 2);
+    second.ttl_ms = 5000;
+    ASSERT_TRUE(signPacket(first, cfg).accepted());
+    ASSERT_TRUE(signPacket(second, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(first, cfg, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(first, 10000).accepted);
+    ASSERT_TRUE(verifyPacket(second, cfg, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(second, 10000).accepted);
+    ASSERT_FALSE(cache.observe_packet(first, 10000).accepted);
+    cache.expire(15001);
+    ASSERT_EQ(cache.peer_count(), 0u);
+    ASSERT_TRUE(verifyPacket(first, cfg, 15001).accepted());
+    EXPECT_FALSE(cache.observe_packet(first, 15001).accepted);
+    EXPECT_EQ(cache.peer_count(), 0u);
+    EXPECT_EQ(cache.last_sequence_number(7).value_or(0), 2u);
+    EXPECT_FALSE(cache.peer_state(7).has_value());
+    auto next = heartbeat(7, 15001, 3);
+    ASSERT_TRUE(signPacket(next, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(next, cfg, 15001).accepted());
+    EXPECT_TRUE(cache.observe_packet(next, 15001).accepted);
+}
+
+TEST(SwarmStateCache, VolatileClearDoesNotResetReplayLedger) {
+    SwarmStateCache cache({1, 100, 200});
+    ASSERT_TRUE(cache.observe_packet(heartbeat(7, 1000, 0), 1000).accepted);
+    cache.clear();
+    EXPECT_EQ(cache.peer_count(), 0u);
+    EXPECT_EQ(cache.last_sequence_number(7).value_or(1), 0u);
+    EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 0), 1000).accepted);
+    EXPECT_FALSE(cache.observe_packet(heartbeat(8, 1000, 1), 1000).accepted);
+    EXPECT_EQ(cache.peer_count(), 0u);
+    EXPECT_TRUE(cache.observe_packet(heartbeat(7, 1000, 1), 1000).accepted);
+}
+
 TEST(SwarmStateCache, DurableReplayWindowSurvivesRestartAndClear) {
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto path = std::filesystem::temp_directory_path() /
