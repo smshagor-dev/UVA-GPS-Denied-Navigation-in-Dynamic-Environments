@@ -1199,6 +1199,18 @@ int run_main(int argc, char** argv) {
             return 1;
         }
     }
+    if (const auto journal_key = env_var("DRONE_EDGE_REPLAY_LEDGER_KEY")) {
+        // Use the exact 64 ASCII hex characters as the journal HMAC key.
+        if (journal_key->size() != 64u ||
+            !std::all_of(journal_key->begin(), journal_key->end(),
+                         [](unsigned char ch) { return std::isxdigit(ch) != 0; }) ||
+            std::all_of(journal_key->begin(), journal_key->end(),
+                        [](char ch) { return ch == '0'; })) {
+            spdlog::error("DRONE_EDGE_REPLAY_LEDGER_KEY requires 64 nonzero hex characters");
+            return 1;
+        }
+        edge_auth_cfg.replay_ledger_integrity_key = *journal_key;
+    }
     const auto auth_policy = drone::security::validatePacketAuthConfig(edge_auth_cfg);
     if (!auth_policy.accepted()) {
         spdlog::error("Invalid edge packet authentication configuration: {}", auth_policy.reason);
