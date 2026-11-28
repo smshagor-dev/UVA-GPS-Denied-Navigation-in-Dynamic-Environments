@@ -254,6 +254,28 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/ctest-linux-gcc-validation"
           ctest --preset validation-linux-gcc --output-on-failure --output-junit "${RUNNER_TEMP}/ctest-linux-gcc-validation/junit.xml"
 
+      - name: Capture focused native admission evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euxo pipefail
+          evidence="${RUNNER_TEMP}/ctest-linux-gcc-validation"
+          mkdir -p "${evidence}"
+          {
+            git rev-parse HEAD
+            git log -1 --format=%P
+            uname -a
+            g++ --version
+            cmake --version
+            lscpu
+            echo "preset=validation-linux-gcc"
+            echo "command=ctest --preset validation-linux-gcc -V -R ^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]"
+          } > "${evidence}/admission-environment.txt"
+          ctest --preset validation-linux-gcc -V \
+            -R '^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]' \
+            --no-tests=error --output-junit "${evidence}/admission-junit.xml" \
+            2>&1 | tee "${evidence}/admission-execution.log"
+
       - name: Install and validate downstream consumer
         shell: bash
         run: |
