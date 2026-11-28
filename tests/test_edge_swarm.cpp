@@ -1387,6 +1387,81 @@ TEST(PeerPacketAuth, WireAdmissionRejectionsPreservePeerAndConsensusState) {
     EXPECT_TRUE(manager.should_apply_collective_action());
 }
 
+TEST(PeerPacketAuth, BoundedHoldoverRejectsExhaustionAndTimestampOverflow) {
+    const PeerClockHoldoverPolicy policy{7200000, 100, 100, 500};
+    const auto at_limit = read_peer_clock_holdover(10000, 4000000, policy);
+    ASSERT_TRUE(at_limit.has_value());
+    const auto reading = at_limit.value_or(PeerClockReading{});
+    EXPECT_EQ(reading.timestamp_ms, 4010000u);
+    EXPECT_EQ(reading.uncertainty_ms, 500u);
+    EXPECT_FALSE(read_peer_clock_holdover(10000, 4000001, policy).has_value());
+    EXPECT_FALSE(read_peer_clock_holdover(10000, 7200001, policy).has_value());
+    EXPECT_FALSE(read_peer_clock_holdover(std::numeric_limits<uint64_t>::max(), 1, policy)
+                     .has_value());
+    auto cfg = auth_config();
+    cfg.clock_holdover = policy;
+    EXPECT_TRUE(validatePacketAuthConfig(cfg).accepted());
+    cfg.clock_holdover.max_uncertainty_ms = cfg.max_clock_skew_ms + 1;
+    EXPECT_FALSE(validatePacketAuthConfig(cfg).accepted());
+}
+
+TEST(PeerPacketAuth, HoldoverUncertaintyCannotWidenFreshnessWindow) {
+    auto cfg = auth_config();
+    auto packet = heartbeat(7, 11500, 1);
+    packet.ttl_ms = 1000;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    EXPECT_TRUE(verifyPacket(packet, cfg, 10000, std::nullopt, 500).accepted());
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000, std::nullopt, 501).result,
+              PacketAuthResult::FUTURE_TIMESTAMP);
+    packet.timestamp_ms = 7500;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    EXPECT_TRUE(verifyPacket(packet, cfg, 10000, std::nullopt, 500).accepted());
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000, std::nullopt, 501).result,
+              PacketAuthResult::STALE_TIMESTAMP);
+    EXPECT_FALSE(verifyPacket(packet, cfg, 10000, std::nullopt, 2001).accepted());
+}
+
+TEST(PeerPacketAuth, SyntheticClockDriftSensitivity) {
+    const PeerClockHoldoverPolicy policy{21600000, 100, 100, 2000};
+    auto cfg = auth_config();
+    constexpr uint64_t anchor = 10000000;
+    constexpr uint64_t interval = 60000;
+    constexpr uint64_t mission = 21600000;
+    const std::array<int64_t, 5> sender_ppm = {-200, -100, 0, 100, 200};
+    for (const auto ppm : sender_ppm) {
+        size_t nominal = 0;
+        size_t bounded = 0;
+        size_t unavailable = 0;
+        size_t attempts = 0;
+        for (uint64_t elapsed = 0; elapsed <= mission; elapsed += interval) {
+            const auto offset = static_cast<int64_t>(elapsed) * ppm / 1000000;
+            const auto timestamp = static_cast<uint64_t>(
+                static_cast<int64_t>(anchor + elapsed) + offset);
+            auto packet = heartbeat(7, timestamp, static_cast<uint32_t>(attempts + 1u));
+            packet.ttl_ms = 1000;
+            ASSERT_TRUE(signPacket(packet, cfg).accepted());
+            const auto now = anchor + elapsed + 100u;
+            nominal += verifyPacket(packet, cfg, now).accepted() ? 1u : 0u;
+            const auto holdover = read_peer_clock_holdover(anchor, elapsed + 100u, policy);
+            if (!holdover.has_value()) {
+                ++unavailable;
+            } else {
+                const auto reading = holdover.value_or(PeerClockReading{});
+                bounded += verifyPacket(packet, cfg, reading.timestamp_ms, std::nullopt,
+                                        reading.uncertainty_ms).accepted()
+                               ? 1u
+                               : 0u;
+            }
+            ++attempts;
+        }
+        EXPECT_LE(bounded, nominal);
+        EXPECT_GT(unavailable, 0u);
+        std::cout << "[peer-clock-drift] sender_ppm=" << ppm << " attempts=" << attempts;
+        std::cout << " nominal_accepted=" << nominal << " holdover_accepted=" << bounded;
+        std::cout << " holdover_unavailable=" << unavailable << '\n';
+    }
+}
+
 TEST(PeerPacketAuth, SyntheticBurstLossAndDelayedArrivalBeyondWindow) {
     auto cfg = auth_config();
     SwarmStateCache cache;
