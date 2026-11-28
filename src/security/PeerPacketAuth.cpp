@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
+#include <istream>
+#include <limits>
 #include <cstdlib>
 #include <iomanip>
 #include <sstream>
@@ -274,6 +277,36 @@ std::vector<uint8_t> canonical_bytes(const drone::swarm::EdgePeerPacket& packet)
     return drone::swarm::serialize_edge_packet_cbor(canonical);
 }
 
+// RFC 5869 HKDF-SHA256, 32-byte output (one expansion block).
+// Domain-separated info binds the sender and epoch with fixed-width big-endian fields.
+using drone::swarm::EdgePeerPacket;
+
+HmacDigest per_node_mac(std::string_view root, const EdgePeerPacket& packet,
+                        bool derive_epoch_key) {
+    const auto bytes = canonical_bytes(packet);
+    if (!derive_epoch_key) {
+        return hmac_sha256_bytes(root, bytes);
+    }
+    const std::vector<uint8_t> ikm(root.begin(), root.end());
+    auto prk = hmac_sha256_bytes("uav-peer-auth/hkdf-sha256/v1", ikm);
+    constexpr std::string_view label = "uav-peer-auth/epoch/v1";
+    std::vector<uint8_t> info(label.begin(), label.end());
+    for (int shift = 24; shift >= 0; shift -= 8) {
+        info.push_back(static_cast<uint8_t>(packet.sender_id >> shift));
+    }
+    for (int shift = 56; shift >= 0; shift -= 8) {
+        info.push_back(static_cast<uint8_t>(packet.trust_epoch >> shift));
+    }
+    info.push_back(1u);
+    auto derived = hmac_sha256_bytes(
+        std::string_view(reinterpret_cast<const char*>(prk.data()), prk.size()), info);
+    const auto mac = hmac_sha256_bytes(
+        std::string_view(reinterpret_cast<const char*>(derived.data()), derived.size()), bytes);
+    crypto_wipe(prk.data(), prk.size());
+    crypto_wipe(derived.data(), derived.size());
+    return mac;
+}
+
 bool unsigned_allowed_for_profile(const drone::swarm::EdgePeerPacket& packet,
                                   const PacketAuthConfig& config) {
     const std::string profile = lowercase(config.runtime_profile);
@@ -374,12 +407,132 @@ std::array<uint8_t, 32> canonicalPayloadHash(const drone::swarm::EdgePeerPacket&
     return sha256_bytes(canonical_bytes(packet));
 }
 
-PacketAuthOutcome validateTrustEpoch(const drone::swarm::EdgePeerPacket& packet,
-                                     const PacketAuthConfig& config) {
-    if (packet.trust_epoch != config.trust_epoch) {
-        return outcome(PacketAuthResult::STALE_EPOCH, "trust epoch mismatch");
+PacketAuthOutcome validatePacketAuthConfig(const PacketAuthConfig& config) {
+    if (config.clock_holdover.max_elapsed_ms != 0u &&
+        (!valid_holdover_policy(config.clock_holdover) ||
+         config.clock_holdover.max_uncertainty_ms > config.max_clock_skew_ms)) {
+        return outcome(PacketAuthResult::REJECTED, "invalid clock holdover policy");
     }
-    return outcome(PacketAuthResult::ACCEPTED, "trust epoch accepted");
+    if ((!config.replay_ledger_integrity_key.empty() &&
+         (config.replay_ledger_path.empty() || config.replay_ledger_integrity_key.size() < 32u)) ||
+        (config.initialize_new_replay_ledger && config.replay_ledger_path.empty())) {
+        return outcome(PacketAuthResult::REJECTED, "invalid replay journal policy");
+    }
+    const bool per_node = config.mode == AuthMode::PER_NODE_HMAC_SHA256;
+    if ((config.derive_per_node_epoch_keys && !per_node) ||
+        (config.previous_epoch_accept_until_ms.has_value() &&
+         (!per_node || !config.derive_per_node_epoch_keys || config.trust_epoch <= 1u ||
+          *config.previous_epoch_accept_until_ms == 0u)) ||
+        (config.derive_per_node_epoch_keys && config.trust_epoch == 0u)) {
+        return outcome(PacketAuthResult::REJECTED, "invalid epoch key policy");
+    }
+    if (per_node) {
+        if (config.local_node_id == 0u || config.local_signing_secret.size() < 32u ||
+            config.revoked_sender_ids.contains(config.local_node_id)) {
+            return outcome(PacketAuthResult::REJECTED, "invalid local key provisioning");
+        }
+        // Reject accidental root-key reuse across identities at configuration time.
+        for (const auto& [id, key] : config.trusted_node_secrets) {
+            if (id == 0u || key.size() < 32u ||
+                ((id == config.local_node_id) != (key == config.local_signing_secret))) {
+                return outcome(PacketAuthResult::REJECTED, "invalid sender key provisioning");
+            }
+            for (const auto& [other_id, other_key] : config.trusted_node_secrets) {
+                if (id != other_id && key == other_key) {
+                    return outcome(PacketAuthResult::REJECTED, "sender root keys must be distinct");
+                }
+            }
+        }
+    }
+    return outcome(PacketAuthResult::ACCEPTED, "authentication configuration accepted");
+}
+
+PacketAuthOutcome loadPerNodeHmacProvisioning(std::istream& input, PacketAuthConfig& config,
+                                              uint32_t expected_local_id) {
+    auto reject = [] {
+        return outcome(PacketAuthResult::REJECTED, "invalid per-node provisioning file");
+    };
+    if (config.mode != AuthMode::PER_NODE_HMAC_SHA256 || expected_local_id == 0u) {
+        return reject();
+    }
+    auto candidate = config;
+    candidate.local_node_id = expected_local_id;
+    candidate.local_signing_secret.clear();
+    candidate.trusted_node_secrets.clear();
+    candidate.revoked_sender_ids.clear();
+    std::string line;
+    size_t rows = 0;
+    bool local_present = false;
+    while (std::getline(input, line)) {
+        if (++rows > 1024u || line.size() > 256u) {
+            return reject();
+        }
+        std::istringstream row(line);
+        std::string kind, id_token, key_token, extra;
+        if (!(row >> kind) || kind.front() == '#') {
+            continue;
+        }
+        if (!(row >> id_token)) {
+            return reject();
+        }
+        uint32_t id = 0;
+        const auto parsed = std::from_chars(id_token.data(), id_token.data() + id_token.size(), id);
+        if (parsed.ec != std::errc{} || parsed.ptr != id_token.data() + id_token.size() ||
+            id == 0u) {
+            return reject();
+        }
+        if (kind == "revoke") {
+            if ((row >> extra) || !candidate.revoked_sender_ids.insert(id).second) {
+                return reject();
+            }
+            continue;
+        }
+        if ((kind != "local" && kind != "peer") || !(row >> key_token) || (row >> extra) ||
+            key_token.size() != 64u) {
+            return reject();
+        }
+        const auto decoded = hex_decode(key_token);
+        if (!decoded.has_value() || decoded->size() != 32u ||
+            std::all_of(decoded->begin(), decoded->end(), [](uint8_t b) { return b == 0u; })) {
+            return reject();
+        }
+        const std::string root(decoded->begin(), decoded->end());
+        if (kind == "local") {
+            if (local_present || id != expected_local_id) {
+                return reject();
+            }
+            candidate.local_signing_secret = root;
+            local_present = true;
+        } else if (id == expected_local_id ||
+                   !candidate.trusted_node_secrets.emplace(id, root).second) {
+            return reject();
+        }
+    }
+    if (input.bad() || !input.eof() || !local_present) {
+        return reject();
+    }
+    auto validated = validatePacketAuthConfig(candidate);
+    if (!validated.accepted()) {
+        return validated;
+    }
+    config = std::move(candidate);
+    return outcome(PacketAuthResult::ACCEPTED, "per-node provisioning accepted");
+}
+
+PacketAuthOutcome validateTrustEpoch(const drone::swarm::EdgePeerPacket& packet,
+                                     const PacketAuthConfig& config,
+                                     std::optional<uint64_t> now_ms) {
+    if (packet.trust_epoch == config.trust_epoch) {
+        return outcome(PacketAuthResult::ACCEPTED, "trust epoch accepted");
+    }
+    const bool transition_enabled = config.mode == AuthMode::PER_NODE_HMAC_SHA256 &&
+                                    config.derive_per_node_epoch_keys && config.trust_epoch > 1u;
+    if (transition_enabled && config.previous_epoch_accept_until_ms.has_value() &&
+        now_ms.has_value() && *now_ms <= *config.previous_epoch_accept_until_ms &&
+        packet.trust_epoch == config.trust_epoch - 1u) {
+        return outcome(PacketAuthResult::ACCEPTED, "previous epoch accepted during transition");
+    }
+    return outcome(PacketAuthResult::STALE_EPOCH, "trust epoch mismatch");
 }
 
 PacketAuthOutcome validateNonceOrSequence(const drone::swarm::EdgePeerPacket& packet,
@@ -440,8 +593,17 @@ PacketAuthOutcome signPacket(drone::swarm::EdgePeerPacket& packet, const PacketA
             return outcome(PacketAuthResult::MISSING_SIGNATURE,
                            "per-node signing key must contain at least 32 bytes");
         }
-        const auto mac = hmac_sha256_bytes(config.local_signing_secret, canonical_bytes(packet));
-        packet.auth_hook = std::string("hmac_sha256_node:") + hex_encode(mac.data(), mac.size());
+        if (config.derive_per_node_epoch_keys &&
+            (config.trust_epoch == 0u || packet.trust_epoch != config.trust_epoch)) {
+            return outcome(PacketAuthResult::STALE_EPOCH, "signing requires current epoch");
+        }
+        const auto mac =
+            per_node_mac(config.local_signing_secret, packet, config.derive_per_node_epoch_keys);
+        const char* prefix = "hmac_sha256_node:";
+        if (config.derive_per_node_epoch_keys) {
+            prefix = "hmac_sha256_node_epoch:";
+        }
+        packet.auth_hook = std::string(prefix) + hex_encode(mac.data(), mac.size());
         return outcome(PacketAuthResult::ACCEPTED, "packet signed with local node key");
     }
     const auto secret = effective_secret(config);
@@ -455,7 +617,8 @@ PacketAuthOutcome signPacket(drone::swarm::EdgePeerPacket& packet, const PacketA
 
 PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
                                const PacketAuthConfig& config, uint64_t now_ms,
-                               std::optional<uint32_t> last_sequence_number) {
+                               std::optional<uint32_t> last_sequence_number,
+                               uint64_t receiver_uncertainty_ms) {
     if (config.mode == AuthMode::PQC_HYBRID_PLACEHOLDER) {
         return outcome(PacketAuthResult::UNSUPPORTED,
                        "PQC hybrid auth is roadmap-only in this build.");
@@ -464,6 +627,12 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::UNSUPPORTED,
                        "Ed25519 auth is placeholder-only in this build.");
     }
+    // Require freshness throughout the receiver time uncertainty interval.
+    if (receiver_uncertainty_ms > config.max_clock_skew_ms ||
+        receiver_uncertainty_ms > std::numeric_limits<uint64_t>::max() - now_ms) {
+        return outcome(PacketAuthResult::REJECTED, "receiver clock uncertainty outside budget");
+    }
+    const auto skew = config.max_clock_skew_ms - receiver_uncertainty_ms;
     // Time and TTL have different roles: TTL never expands the permitted future clock skew.
     // Subtractions avoid unsigned overflow near the end of the timestamp space.
     if (packet.ttl_ms == 0 || config.max_packet_ttl_ms == 0 ||
@@ -471,19 +640,19 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::INVALID_TTL, "packet TTL outside configured bounds");
     }
     if (packet.timestamp_ms > now_ms) {
-        if (packet.timestamp_ms - now_ms > config.max_clock_skew_ms) {
+        if (packet.timestamp_ms - now_ms > skew) {
             return outcome(PacketAuthResult::FUTURE_TIMESTAMP,
                            "packet timestamp exceeds future clock skew");
         }
     } else {
         const auto elapsed = now_ms - packet.timestamp_ms;
-        if (elapsed > config.max_clock_skew_ms &&
-            elapsed - config.max_clock_skew_ms > packet.ttl_ms) {
+        if (elapsed > skew && elapsed - skew > packet.ttl_ms) {
             return outcome(PacketAuthResult::STALE_TIMESTAMP,
                            "packet timestamp exceeds TTL and clock skew");
         }
     }
-    if (auto epoch = validateTrustEpoch(packet, config); !epoch.accepted()) {
+    const auto deadline_time = now_ms + receiver_uncertainty_ms;
+    if (auto epoch = validateTrustEpoch(packet, config, deadline_time); !epoch.accepted()) {
         return epoch;
     }
     // Revocation is meaningful only when different senders have separate
@@ -544,7 +713,13 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::ACCEPTED, "EdDSA public-key verification accepted");
     }
     const bool per_node_mode = config.mode == AuthMode::PER_NODE_HMAC_SHA256;
-    const std::string_view prefix = per_node_mode ? "hmac_sha256_node:" : "hmac_sha256:";
+    std::string_view prefix = "hmac_sha256:";
+    if (per_node_mode) {
+        prefix = "hmac_sha256_node:";
+        if (config.derive_per_node_epoch_keys) {
+            prefix = "hmac_sha256_node_epoch:";
+        }
+    }
     if (packet.auth_hook.rfind(prefix, 0) != 0) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature algorithm mismatch");
     }
@@ -569,7 +744,10 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         }
         verification_key = group_secret;
     }
-    const auto expected = hmac_sha256_bytes(verification_key, canonical_bytes(packet));
+    const bool derive = config.derive_per_node_epoch_keys;
+    const auto expected = per_node_mode
+                              ? per_node_mac(verification_key, packet, derive)
+                              : hmac_sha256_bytes(verification_key, canonical_bytes(packet));
     if (!constant_time_equal(*provided, expected)) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature verification failed");
     }

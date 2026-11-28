@@ -7,6 +7,8 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <numeric>
+#include <sstream>
 #include <vector>
 #include <utility>
 
@@ -599,6 +601,114 @@ TEST(PeerPacketAuth, PerNodeHmacRejectsMissingOrWeakSigningKey) {
     EXPECT_EQ(signPacket(packet, sender).result, PacketAuthResult::ACCEPTED);
 }
 
+TEST(PeerPacketAuth, EpochDerivedKeyMatchesIndependentKnownAnswer) {
+    auto cfg = auth_config();
+    cfg.mode = AuthMode::PER_NODE_HMAC_SHA256;
+    cfg.local_node_id = 7;
+    cfg.local_signing_secret = std::string(32, 'A');
+    cfg.trust_epoch = 2;
+    cfg.derive_per_node_epoch_keys = true;
+    auto packet = heartbeat(7, 10000, 1);
+    packet.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    // HKDF-SHA256 vector generated independently with Python hmac/hashlib and
+    // struct.pack(">IQ", 7, 2), using the documented salt and info label.
+    constexpr std::array<uint8_t, 32> expected{0x22, 0xd5, 0xda, 0xff, 0xea, 0x5a, 0x7f, 0x1f,
+                                               0xf6, 0x22, 0x77, 0xc6, 0x3f, 0x7e, 0x2a, 0x25,
+                                               0x87, 0x05, 0x96, 0xc9, 0xd1, 0x4f, 0x5b, 0x92,
+                                               0x90, 0xf3, 0x1f, 0xe2, 0xa8, 0x69, 0xdb, 0xe1};
+    auto direct = cfg;
+    direct.derive_per_node_epoch_keys = false;
+    direct.local_signing_secret =
+        std::string(reinterpret_cast<const char*>(expected.data()), expected.size());
+    auto direct_packet = packet;
+    ASSERT_TRUE(signPacket(direct_packet, direct).accepted());
+    EXPECT_EQ(packet.auth_hook.substr(packet.auth_hook.find(':') + 1u),
+              direct_packet.auth_hook.substr(direct_packet.auth_hook.find(':') + 1u));
+    direct.trusted_node_secrets.emplace(7u, direct.local_signing_secret);
+    EXPECT_EQ(verifyPacket(packet, direct, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
+}
+
+TEST(PeerPacketAuth, BoundedPreviousEpochAdmissionCannotRollBackSenderLedger) {
+    auto sender = auth_config();
+    sender.mode = AuthMode::PER_NODE_HMAC_SHA256;
+    sender.local_node_id = 7;
+    sender.local_signing_secret = std::string(32, 'A');
+    sender.derive_per_node_epoch_keys = true;
+    auto receiver = sender;
+    receiver.local_node_id = 9;
+    receiver.local_signing_secret = std::string(32, 'C');
+    receiver.trust_epoch = 2;
+    receiver.previous_epoch_accept_until_ms = 10020;
+    receiver.trusted_node_secrets.emplace(7u, std::string(32, 'A'));
+    receiver.trusted_node_secrets.emplace(8u, std::string(32, 'B'));
+    ASSERT_TRUE(validatePacketAuthConfig(receiver).accepted());
+    auto old = heartbeat(7, 10000, 1);
+    auto old_next = heartbeat(7, 10000, 2);
+    ASSERT_TRUE(signPacket(old, sender).accepted());
+    ASSERT_TRUE(signPacket(old_next, sender).accepted());
+    EXPECT_TRUE(verifyPacket(old, receiver, 10020).accepted());
+    EXPECT_EQ(verifyPacket(old, receiver, 10021).result, PacketAuthResult::STALE_EPOCH);
+    SwarmStateCache cache;
+    cache.configure_freshness({receiver.max_clock_skew_ms, receiver.max_packet_ttl_ms});
+    ASSERT_TRUE(verifyPacket(old, receiver, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(old, 10000).accepted);
+    EXPECT_FALSE(cache.observe_packet(old, 10000).accepted);
+    sender.trust_epoch = 2;
+    auto current = heartbeat(7, 10000, 0);
+    current.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(current, sender).accepted());
+    ASSERT_TRUE(verifyPacket(current, receiver, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(current, 10000).accepted);
+    ASSERT_TRUE(verifyPacket(old_next, receiver, 10000).accepted());
+    EXPECT_FALSE(cache.observe_packet(old_next, 10000).accepted);
+    EXPECT_EQ(cache.last_sequence_number(7).value_or(1), 0u);
+    const auto state = cache.peer_state(7);
+    ASSERT_TRUE(state.has_value());
+    EXPECT_EQ(state.value_or(CachedPeerState{}).trust_epoch, 2u);
+    auto impersonator = sender;
+    impersonator.local_node_id = 8; // Still holds only sender 7's root.
+    auto forged = heartbeat(8, 10000, 1);
+    forged.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(forged, impersonator).accepted());
+    EXPECT_EQ(verifyPacket(forged, receiver, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
+    receiver.revoked_sender_ids.insert(7);
+    EXPECT_EQ(verifyPacket(current, receiver, 10000).result, PacketAuthResult::UNTRUSTED_SENDER);
+    EXPECT_EQ(verifyPacket(old, receiver, 10000).result, PacketAuthResult::UNTRUSTED_SENDER);
+}
+
+TEST(PeerPacketAuth, PerNodeProvisioningRejectsReuseAndIsTransactional) {
+    auto cfg = auth_config();
+    cfg.mode = AuthMode::PER_NODE_HMAC_SHA256;
+    cfg.derive_per_node_epoch_keys = true;
+    const auto local = std::string("local 7 ") + std::string(64, 'a') + "\n";
+    const auto peer = std::string("peer 8 ") + std::string(64, 'b') + "\n";
+    std::istringstream valid(local + peer + "revoke 12\n");
+    ASSERT_TRUE(loadPerNodeHmacProvisioning(valid, cfg, 7).accepted());
+    EXPECT_EQ(cfg.local_node_id, 7u);
+    EXPECT_EQ(cfg.local_signing_secret.size(), 32u);
+    EXPECT_EQ(cfg.trusted_node_secrets.size(), 1u);
+    EXPECT_TRUE(cfg.revoked_sender_ids.contains(12));
+    auto previous = cfg;
+    std::istringstream reused(local + "peer 8 " + std::string(64, 'a') + "\n");
+    EXPECT_FALSE(loadPerNodeHmacProvisioning(reused, cfg, 7).accepted());
+    std::istringstream duplicated(local + peer + peer);
+    EXPECT_FALSE(loadPerNodeHmacProvisioning(duplicated, cfg, 7).accepted());
+    std::istringstream revoked_local(local + peer + "revoke 7\n");
+    EXPECT_FALSE(loadPerNodeHmacProvisioning(revoked_local, cfg, 7).accepted());
+    EXPECT_EQ(cfg.local_signing_secret, previous.local_signing_secret);
+    EXPECT_EQ(cfg.trusted_node_secrets, previous.trusted_node_secrets);
+    EXPECT_EQ(cfg.revoked_sender_ids, previous.revoked_sender_ids);
+}
+
+TEST(EdgePeerProtocol, OutboundSequenceExhaustionNeverWraps) {
+    std::atomic<uint64_t> counter{std::numeric_limits<uint32_t>::max() - 1u};
+    EXPECT_EQ(reserve_edge_sequence(counter), std::numeric_limits<uint32_t>::max());
+    EXPECT_EQ(reserve_edge_sequence(counter), 0u);
+    EXPECT_EQ(reserve_edge_sequence(counter), 0u);
+    EXPECT_EQ(counter.load(), std::numeric_limits<uint32_t>::max());
+}
+
 TEST(PeerPacketAuth, HmacSignedPacketVerifies) {
     auto packet = heartbeat(7, 1000, 1);
     auto cfg = auth_config();
@@ -748,6 +858,93 @@ TEST(EdgePeerProtocol, CborUint32TruncationRejected) {
     EXPECT_EQ(parsed.error, "cbor integer field exceeds uint32 range");
 }
 
+TEST(EdgePeerProtocol, RawWireLimitIsEnforcedBeforeDecode) {
+    auto json = serialize_edge_packet_json(heartbeat(7, 1000, 1));
+    ASSERT_LT(json.size(), kMaxEdgeWireBytes);
+    json.resize(kMaxEdgeWireBytes, ' ');
+    EXPECT_TRUE(parse_edge_packet_json(json).ok);
+    json.push_back(' ');
+    EXPECT_EQ(parse_edge_packet_json(json).error, "packet exceeds max size");
+    const std::vector<uint8_t> oversized(kMaxEdgeWireBytes + 1u, 0u);
+    EXPECT_EQ(parse_edge_packet_cbor(oversized).error, "packet exceeds max size");
+
+    SwarmStateCache cache;
+    auto packet = heartbeat(7, 1000, 1);
+    EXPECT_FALSE(cache.observe_packet(packet, 1000, kMaxEdgeWireBytes + 1u).accepted);
+    EXPECT_FALSE(cache.last_sequence_number(7).has_value());
+    EXPECT_TRUE(cache.observe_packet(packet, 1000, kMaxEdgeWireBytes).accepted);
+}
+
+TEST(EdgePeerProtocol, CborPayloadIntegerOverflowIsRejected) {
+    const auto wire = serialize_edge_packet_cbor(heartbeat(7, 1000, 1));
+    const std::array<uint8_t, 4> marker{0x88, 0x02, 0x00, 0xfb};
+    const auto at = std::search(wire.begin(), wire.end(), marker.begin(), marker.end());
+    ASSERT_NE(at, wire.end());
+    const std::array<std::vector<uint8_t>, 3> overflow = {{
+        {0x1a, 0x80, 0, 0, 0},
+        {0x3a, 0x80, 0, 0, 0},
+        {0x1b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff},
+    }};
+    for (const auto& encoded : overflow) {
+        std::vector<uint8_t> malformed(wire.begin(), at + 1);
+        malformed.insert(malformed.end(), encoded.begin(), encoded.end());
+        malformed.insert(malformed.end(), at + 2, wire.end());
+        EXPECT_FALSE(parse_edge_packet_cbor(malformed).ok);
+    }
+    const auto obstacle = serialize_edge_packet_cbor(obstacle_digest(8, 2000, 3));
+    // The test fixture ends in a fixed digest ID; use a serialized max-uint32
+    // field as an unambiguous marker for the unsigned payload boundary.
+    auto packet = obstacle_digest(8, 2000, 3);
+    auto payload = packet.obstacle_digest.value_or(ObstacleDigestPayload{});
+    payload.freshness_ms = std::numeric_limits<uint32_t>::max();
+    packet.obstacle_digest = payload;
+    const auto max_wire = serialize_edge_packet_cbor(packet);
+    ASSERT_TRUE(parse_edge_packet_cbor(max_wire).ok);
+    const std::array<uint8_t, 5> limit{0x1a, 0xff, 0xff, 0xff, 0xff};
+    const auto pos = std::search(max_wire.begin(), max_wire.end(), limit.begin(), limit.end());
+    ASSERT_NE(pos, max_wire.end());
+    std::vector<uint8_t> malformed(max_wire.begin(), pos);
+    malformed.insert(malformed.end(), {0x1b, 0, 0, 0, 1, 0, 0, 0, 0});
+    malformed.insert(malformed.end(), pos + 5, max_wire.end());
+    EXPECT_FALSE(parse_edge_packet_cbor(malformed).ok);
+    EXPECT_TRUE(parse_edge_packet_cbor(obstacle).ok);
+}
+
+TEST(EdgePeerProtocol, CborNonFinitePayloadIsRejected) {
+    auto packet = heartbeat(7, 1000, 1);
+    auto payload = packet.heartbeat.value_or(HeartbeatPayload{});
+    payload.battery_pct = std::numeric_limits<double>::infinity();
+    packet.heartbeat = payload;
+    EXPECT_FALSE(parse_edge_packet_cbor(serialize_edge_packet_cbor(packet)).ok);
+    payload.battery_pct = std::numeric_limits<double>::quiet_NaN();
+    packet.heartbeat = payload;
+    EXPECT_FALSE(parse_edge_packet_cbor(serialize_edge_packet_cbor(packet)).ok);
+}
+
+TEST(EdgePeerProtocol, JsonIntegerParsingIsExactAndRangeChecked) {
+    auto packet = heartbeat(7, std::numeric_limits<uint64_t>::max(), 1);
+    packet.trust_epoch = 9007199254740993ull;
+    const auto json = serialize_edge_packet_json(packet);
+    const auto parsed = parse_edge_packet_json(json);
+    ASSERT_TRUE(parsed.ok);
+    EXPECT_EQ(parsed.packet.timestamp_ms, packet.timestamp_ms);
+    EXPECT_EQ(parsed.packet.trust_epoch, packet.trust_epoch);
+    const std::string sender = "\"sender_id\":7";
+    const auto at = json.find(sender);
+    ASSERT_NE(at, std::string::npos);
+    for (const auto* token : {"4294967303", "-1", "7.5", "7e0"}) {
+        auto malformed = json;
+        malformed.replace(at, sender.size(), std::string("\"sender_id\":") + token);
+        EXPECT_FALSE(parse_edge_packet_json(malformed).ok);
+    }
+    auto malformed = json;
+    const std::string count = "\"peer_count\":2";
+    const auto count_at = malformed.find(count);
+    ASSERT_NE(count_at, std::string::npos);
+    malformed.replace(count_at, count.size(), "\"peer_count\":2147483648");
+    EXPECT_FALSE(parse_edge_packet_json(malformed).ok);
+}
+
 TEST(EdgePeerProtocol, ExpirationArithmeticDoesNotWrap) {
     auto packet = heartbeat(7, std::numeric_limits<uint64_t>::max() - 4, 1);
     packet.ttl_ms = 1000;
@@ -777,6 +974,76 @@ TEST(SwarmStateCache, ReplayMemorySurvivesShortPeerExpiry) {
     EXPECT_EQ(replay.reason, "stale sequence number");
 }
 
+TEST(SwarmStateCache, VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction) {
+    SwarmStateCache cache;
+    auto cfg = auth_config();
+    cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+    for (uint32_t sender = 1; sender <= 32; ++sender) {
+        auto packet = heartbeat(sender, 10000, 1);
+        ASSERT_TRUE(signPacket(packet, cfg).accepted());
+        ASSERT_TRUE(verifyPacket(packet, cfg, 10000).accepted());
+        ASSERT_TRUE(cache.observe_packet(packet, 10000).accepted);
+    }
+    auto overflow = heartbeat(33, 10000, 1);
+    ASSERT_TRUE(signPacket(overflow, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(overflow, cfg, 10000).accepted());
+    EXPECT_FALSE(cache.observe_packet(overflow, 10000).accepted);
+    EXPECT_FALSE(cache.peer_state(33).has_value());
+    EXPECT_FALSE(cache.last_sequence_number(33).has_value());
+    EXPECT_EQ(cache.peer_count(), 32u);
+    for (uint32_t sender = 1; sender <= 32; ++sender) {
+        auto packet = heartbeat(sender, 10000, 1);
+        ASSERT_TRUE(signPacket(packet, cfg).accepted());
+        ASSERT_TRUE(verifyPacket(packet, cfg, 10001).accepted());
+        EXPECT_FALSE(cache.observe_packet(packet, 10001).accepted);
+        EXPECT_EQ(cache.last_sequence_number(sender).value_or(0), 1u);
+    }
+    auto next = heartbeat(1, 10001, 2);
+    ASSERT_TRUE(signPacket(next, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(next, cfg, 10001).accepted());
+    EXPECT_TRUE(cache.observe_packet(next, 10001).accepted);
+}
+
+TEST(SwarmStateCache, VolatileLedgerSurvivesNonMonotonicTimestampExpiry) {
+    SwarmStateCache cache;
+    auto cfg = auth_config();
+    cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+    auto first = heartbeat(7, 12000, 1);
+    first.ttl_ms = 5000;
+    auto second = heartbeat(7, 8000, 2);
+    second.ttl_ms = 5000;
+    ASSERT_TRUE(signPacket(first, cfg).accepted());
+    ASSERT_TRUE(signPacket(second, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(first, cfg, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(first, 10000).accepted);
+    ASSERT_TRUE(verifyPacket(second, cfg, 10000).accepted());
+    ASSERT_TRUE(cache.observe_packet(second, 10000).accepted);
+    ASSERT_FALSE(cache.observe_packet(first, 10000).accepted);
+    cache.expire(15001);
+    ASSERT_EQ(cache.peer_count(), 0u);
+    ASSERT_TRUE(verifyPacket(first, cfg, 15001).accepted());
+    EXPECT_FALSE(cache.observe_packet(first, 15001).accepted);
+    EXPECT_EQ(cache.peer_count(), 0u);
+    EXPECT_EQ(cache.last_sequence_number(7).value_or(0), 2u);
+    EXPECT_FALSE(cache.peer_state(7).has_value());
+    auto next = heartbeat(7, 15001, 3);
+    ASSERT_TRUE(signPacket(next, cfg).accepted());
+    ASSERT_TRUE(verifyPacket(next, cfg, 15001).accepted());
+    EXPECT_TRUE(cache.observe_packet(next, 15001).accepted);
+}
+
+TEST(SwarmStateCache, VolatileClearDoesNotResetReplayLedger) {
+    SwarmStateCache cache({1, 100, 200});
+    ASSERT_TRUE(cache.observe_packet(heartbeat(7, 1000, 0), 1000).accepted);
+    cache.clear();
+    EXPECT_EQ(cache.peer_count(), 0u);
+    EXPECT_EQ(cache.last_sequence_number(7).value_or(1), 0u);
+    EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 0), 1000).accepted);
+    EXPECT_FALSE(cache.observe_packet(heartbeat(8, 1000, 1), 1000).accepted);
+    EXPECT_EQ(cache.peer_count(), 0u);
+    EXPECT_TRUE(cache.observe_packet(heartbeat(7, 1000, 1), 1000).accepted);
+}
+
 TEST(SwarmStateCache, DurableReplayWindowSurvivesRestartAndClear) {
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto path = std::filesystem::temp_directory_path() /
@@ -799,6 +1066,59 @@ TEST(SwarmStateCache, DurableReplayWindowSurvivesRestartAndClear) {
         ASSERT_TRUE(restarted.observe_packet(heartbeat(7, 1000, 11), 1000).accepted);
         EXPECT_FALSE(restarted.observe_packet(heartbeat(7, 1000, 11), 1000).accepted);
         EXPECT_TRUE(restarted.observe_packet(heartbeat(7, 1000, 13), 1000).accepted);
+    }
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+}
+
+TEST(SwarmStateCache, AuthenticatedJournalRejectsWrongKeyAndModifiedRecord) {
+    const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto path = std::filesystem::temp_directory_path() /
+                      ("uav-authenticated-replay-" + std::to_string(timestamp) + ".log");
+    const std::string key(32, 'k');
+    {
+        SwarmStateCache cache;
+        ASSERT_TRUE(cache.configure_replay_ledger(path.string(), true, key));
+        ASSERT_TRUE(cache.observe_packet(heartbeat(7, 1000, 1), 1000).accepted);
+        ASSERT_TRUE(cache.observe_packet(heartbeat(7, 1000, 2), 1000).accepted);
+    }
+    {
+        SwarmStateCache cache;
+        ASSERT_TRUE(cache.configure_replay_ledger(path.string(), false, key));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 1), 1000).accepted);
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 2), 1000).accepted);
+        EXPECT_EQ(cache.last_sequence_number(7).value_or(0), 2u);
+    }
+    {
+        SwarmStateCache cache;
+        EXPECT_FALSE(cache.configure_replay_ledger(path.string(), false, std::string(32, 'x')));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 3), 1000).accepted);
+    }
+    {
+        SwarmStateCache cache;
+        EXPECT_FALSE(cache.configure_replay_ledger(path.string(), false));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 3), 1000).accepted);
+    }
+    std::string contents;
+    {
+        std::ifstream input(path, std::ios::binary);
+        std::ostringstream bytes;
+        bytes << input.rdbuf();
+        contents = bytes.str();
+    }
+    const auto row = contents.find("R 7 1 2 3 ");
+    ASSERT_NE(row, std::string::npos);
+    contents.replace(row, 10u, "R 7 1 3 3 ");
+    {
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        output << contents;
+        ASSERT_TRUE(output.good());
+    }
+    {
+        SwarmStateCache cache;
+        EXPECT_FALSE(cache.configure_replay_ledger(path.string(), false, key));
+        EXPECT_FALSE(cache.observe_packet(heartbeat(7, 1000, 3), 1000).accepted);
+        EXPECT_EQ(cache.peer_count(), 0u);
     }
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
@@ -1001,8 +1321,8 @@ TEST(PeerPacketAuth, InProcessComponentLatencySamples) {
     auto cfg = auth_config();
     packet.auth_hook.clear();
     const auto data = serialize_edge_packet_cbor(packet);
-    constexpr size_t samples = 512;
-    std::array<std::vector<uint64_t>, 4> durations;
+    constexpr size_t samples = 10000;
+    std::array<std::vector<uint64_t>, 5> durations;
     for (auto& group : durations) {
         group.reserve(samples);
     }
@@ -1037,13 +1357,24 @@ TEST(PeerPacketAuth, InProcessComponentLatencySamples) {
         ASSERT_TRUE(verified.accepted());
         durations[3].push_back(static_cast<uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(finish - begin).count()));
+
+        const ReplayLedgerRecord replay{7, 1, 128, static_cast<uint64_t>(i) | 1u};
+        const auto seq = 64u + static_cast<uint32_t>(i % 66u);
+        begin = clock::now();
+        const auto decision = classify_replay_sequence(replay, seq);
+        finish = clock::now();
+        durations[4].push_back(static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(finish - begin).count()));
+        digest_sink ^= static_cast<uint8_t>(decision.bitmap);
     }
-    const std::array<const char*, 4> names = {"cbor_serialize", "hmac_sha256", "sign_path",
-                                              "verify_path"};
+    const std::array<const char*, 5> names = {"cbor_serialize", "hmac_sha256", "sign_path",
+                                              "verify_path", "bitmap_decision"};
     for (size_t i = 0; i < names.size(); ++i) {
         auto& values = durations[i];
         std::sort(values.begin(), values.end());
+        const auto sum = std::accumulate(values.begin(), values.end(), 0.0);
         std::cout << "[peer-auth-inprocess] " << names[i] << " n=" << values.size();
+        std::cout << " mean_ns=" << sum / static_cast<double>(values.size());
         std::cout << " p50_ns=" << values[values.size() / 2];
         std::cout << " p95_ns=" << values[values.size() * 95 / 100];
         std::cout << " p99_ns=" << values[values.size() * 99 / 100];
@@ -1051,6 +1382,335 @@ TEST(PeerPacketAuth, InProcessComponentLatencySamples) {
     }
     std::cout << "[peer-auth-inprocess] canonical_cbor_bytes=" << data.size()
               << " digest_sink=" << static_cast<unsigned>(digest_sink) << "\n";
+}
+
+TEST(PeerPacketAuth, WireAdmissionRejectionsPreservePeerAndConsensusState) {
+    auto cfg = auth_config();
+    SwarmStateCache cache({1, 100, 500});
+    cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+    EdgeConsensusManager manager(1, 2);
+    manager.propose(ConsensusProposalType::COLLECTIVE_HALT, 1, 2);
+    size_t actions = 0;
+    // Component integration harness uses the production CBOR parser, authentication,
+    // cache and consensus manager in receiver order; it is not a network/socket test.
+    auto receive = [&](const std::vector<uint8_t>& wire, uint64_t now) {
+        const auto parsed = parse_edge_packet_cbor(wire);
+        if (!parsed.ok || !verifyPacket(parsed.packet, cfg, now).accepted()) {
+            return false;
+        }
+        if (!cache.observe_packet(parsed.packet, now, wire.size()).accepted) {
+            return false;
+        }
+        manager.observe_packet(parsed.packet, cache);
+        ++actions;
+        return true;
+    };
+    auto initial = heartbeat(7, 10000, 70);
+    initial.ttl_ms = 5000;
+    ASSERT_TRUE(signPacket(initial, cfg).accepted());
+    ASSERT_TRUE(receive(serialize_edge_packet_cbor(initial), 10000));
+    const auto before = cache.peer_state(7);
+    ASSERT_TRUE(before.has_value());
+    const auto saved = before.value_or(CachedPeerState{});
+    const auto consensus_before = manager.snapshot(cache);
+    auto reject = [&](const char* name, const std::vector<uint8_t>& wire, uint64_t now) {
+        SCOPED_TRACE(name);
+        EXPECT_FALSE(receive(wire, now));
+        EXPECT_EQ(actions, 1u);
+        EXPECT_EQ(cache.peer_count(), 1u);
+        const auto after = cache.peer_state(7);
+        ASSERT_TRUE(after.has_value());
+        const auto actual = after.value_or(CachedPeerState{});
+        EXPECT_EQ(actual.last_sequence_number, saved.last_sequence_number);
+        EXPECT_EQ(actual.replay_window_bitmap, saved.replay_window_bitmap);
+        EXPECT_EQ(actual.last_packet_timestamp_ms, saved.last_packet_timestamp_ms);
+        EXPECT_EQ(actual.trust_epoch, saved.trust_epoch);
+        EXPECT_EQ(actual.peer_count, saved.peer_count);
+        EXPECT_EQ(actual.stale, saved.stale);
+        const auto state = manager.snapshot(cache);
+        EXPECT_EQ(state.consensus_epoch, consensus_before.consensus_epoch);
+        EXPECT_EQ(state.proposal_type, consensus_before.proposal_type);
+        EXPECT_EQ(state.supporting_peer_count, consensus_before.supporting_peer_count);
+        EXPECT_EQ(state.quorum_met, consensus_before.quorum_met);
+        EXPECT_FALSE(manager.should_apply_collective_action());
+        std::cout << "[peer-wire-negative] case=" << name << " expected=reject"
+                  << " dispatched=" << actions << '\n';
+    };
+    reject("malformed_cbor", {0xff}, 10000);
+    reject("duplicate", serialize_edge_packet_cbor(initial), 10000);
+    auto candidate = consensus(7, 10000, 71, 1, ConsensusProposalType::COLLECTIVE_HALT);
+    candidate.auth_hook = "unsigned";
+    reject("unsigned", serialize_edge_packet_cbor(candidate), 10000);
+    ASSERT_TRUE(signPacket(candidate, cfg).accepted());
+    auto tampered = candidate;
+    tampered.sequence_number = 72;
+    reject("tampered_sequence", serialize_edge_packet_cbor(tampered), 10000);
+    auto wrong_epoch = candidate;
+    wrong_epoch.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(wrong_epoch, cfg).accepted());
+    reject("wrong_epoch", serialize_edge_packet_cbor(wrong_epoch), 10000);
+    auto future = candidate;
+    future.timestamp_ms = 12001;
+    ASSERT_TRUE(signPacket(future, cfg).accepted());
+    reject("future_skew", serialize_edge_packet_cbor(future), 10000);
+    auto stale = candidate;
+    stale.timestamp_ms = 6999;
+    ASSERT_TRUE(signPacket(stale, cfg).accepted());
+    reject("stale_time", serialize_edge_packet_cbor(stale), 10000);
+    auto oversized_ttl = candidate;
+    oversized_ttl.ttl_ms = 5001;
+    ASSERT_TRUE(signPacket(oversized_ttl, cfg).accepted());
+    reject("ttl_cap", serialize_edge_packet_cbor(oversized_ttl), 10000);
+    auto outside = candidate;
+    outside.sequence_number = 6;
+    ASSERT_TRUE(signPacket(outside, cfg).accepted());
+    reject("outside_window", serialize_edge_packet_cbor(outside), 10000);
+    auto capacity = candidate;
+    capacity.sender_id = 8;
+    ASSERT_TRUE(signPacket(capacity, cfg).accepted());
+    reject("ledger_capacity", serialize_edge_packet_cbor(capacity), 10000);
+    ASSERT_TRUE(receive(serialize_edge_packet_cbor(candidate), 10000));
+    EXPECT_EQ(actions, 2u);
+    EXPECT_TRUE(manager.should_apply_collective_action());
+}
+
+TEST(PeerPacketAuth, InProcessRejectionTimingCharacterization) {
+    auto cfg = auth_config();
+    auto valid = heartbeat(7, 10000, 1);
+    ASSERT_TRUE(signPacket(valid, cfg).accepted());
+    auto invalid_mac = valid;
+    invalid_mac.sequence_number = 2;
+    auto wrong_epoch = valid;
+    wrong_epoch.trust_epoch = 2;
+    ASSERT_TRUE(signPacket(wrong_epoch, cfg).accepted());
+    auto stale = valid;
+    stale.timestamp_ms = 6999;
+    ASSERT_TRUE(signPacket(stale, cfg).accepted());
+    auto future = valid;
+    future.timestamp_ms = 12001;
+    ASSERT_TRUE(signPacket(future, cfg).accepted());
+    auto unsigned_packet = valid;
+    unsigned_packet.auth_hook = "unsigned";
+    struct Case {
+        const char* name;
+        EdgePeerPacket packet;
+        PacketAuthResult expected;
+    };
+    const std::array<Case, 6> cases = {{
+        {"valid", valid, PacketAuthResult::ACCEPTED},
+        {"invalid_mac", invalid_mac, PacketAuthResult::INVALID_SIGNATURE},
+        {"wrong_epoch", wrong_epoch, PacketAuthResult::STALE_EPOCH},
+        {"stale", stale, PacketAuthResult::STALE_TIMESTAMP},
+        {"future", future, PacketAuthResult::FUTURE_TIMESTAMP},
+        {"unsigned", unsigned_packet, PacketAuthResult::MISSING_SIGNATURE},
+    }};
+    constexpr size_t samples = 10000;
+    std::array<std::vector<uint64_t>, 6> durations;
+    for (auto& values : durations) {
+        values.reserve(samples);
+    }
+    // Rotate case order per round to reduce systematic ordering bias.
+    for (size_t sample = 0; sample < samples; ++sample) {
+        for (size_t index = 0; index < cases.size(); ++index) {
+            const size_t selected = (index + sample) % cases.size();
+            const auto& item = cases[selected];
+            const auto begin = std::chrono::steady_clock::now();
+            const auto result = verifyPacket(item.packet, cfg, 10000);
+            const auto end = std::chrono::steady_clock::now();
+            ASSERT_EQ(result.result, item.expected);
+            const auto ns =
+                std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();
+            durations[selected].push_back(static_cast<uint64_t>(ns));
+        }
+    }
+    for (size_t index = 0; index < cases.size(); ++index) {
+        auto& values = durations[index];
+        std::sort(values.begin(), values.end());
+        const auto sum = std::accumulate(values.begin(), values.end(), 0.0);
+        std::cout << "[peer-auth-reject-timing] case=" << cases[index].name;
+        std::cout << " n=" << values.size() << " mean_ns=" << sum / static_cast<double>(samples);
+        std::cout << " p50_ns=" << values[values.size() / 2];
+        std::cout << " p95_ns=" << values[values.size() * 95 / 100];
+        std::cout << " p99_ns=" << values[values.size() * 99 / 100] << '\n';
+    }
+}
+
+TEST(PeerPacketAuth, BoundedHoldoverRejectsExhaustionAndTimestampOverflow) {
+    const PeerClockHoldoverPolicy policy{7200000, 100, 100, 500};
+    const auto at_limit = read_peer_clock_holdover(10000, 4000000, policy);
+    ASSERT_TRUE(at_limit.has_value());
+    const auto reading = at_limit.value_or(PeerClockReading{});
+    EXPECT_EQ(reading.timestamp_ms, 4010000u);
+    EXPECT_EQ(reading.uncertainty_ms, 500u);
+    EXPECT_FALSE(read_peer_clock_holdover(10000, 4000001, policy).has_value());
+    EXPECT_FALSE(read_peer_clock_holdover(10000, 7200001, policy).has_value());
+    const auto maximum = std::numeric_limits<uint64_t>::max();
+    EXPECT_FALSE(read_peer_clock_holdover(maximum, 1, policy).has_value());
+    auto cfg = auth_config();
+    cfg.clock_holdover = policy;
+    EXPECT_TRUE(validatePacketAuthConfig(cfg).accepted());
+    cfg.clock_holdover.max_uncertainty_ms = cfg.max_clock_skew_ms + 1;
+    EXPECT_FALSE(validatePacketAuthConfig(cfg).accepted());
+}
+
+TEST(PeerPacketAuth, HoldoverUncertaintyCannotWidenFreshnessWindow) {
+    auto cfg = auth_config();
+    auto packet = heartbeat(7, 11500, 1);
+    packet.ttl_ms = 1000;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    EXPECT_TRUE(verifyPacket(packet, cfg, 10000, std::nullopt, 500).accepted());
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000, std::nullopt, 501).result,
+              PacketAuthResult::FUTURE_TIMESTAMP);
+    packet.timestamp_ms = 7500;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    EXPECT_TRUE(verifyPacket(packet, cfg, 10000, std::nullopt, 500).accepted());
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000, std::nullopt, 501).result,
+              PacketAuthResult::STALE_TIMESTAMP);
+    EXPECT_FALSE(verifyPacket(packet, cfg, 10000, std::nullopt, 2001).accepted());
+}
+
+TEST(PeerPacketAuth, SyntheticClockDriftSensitivity) {
+    const PeerClockHoldoverPolicy policy{21600000, 100, 100, 2000};
+    auto cfg = auth_config();
+    constexpr uint64_t anchor = 10000000;
+    constexpr uint64_t interval = 60000;
+    constexpr uint64_t mission = 21600000;
+    const std::array<int64_t, 5> sender_ppm = {-200, -100, 0, 100, 200};
+    for (const auto ppm : sender_ppm) {
+        size_t nominal = 0;
+        size_t bounded = 0;
+        size_t unavailable = 0;
+        size_t attempts = 0;
+        for (uint64_t elapsed = 0; elapsed <= mission; elapsed += interval) {
+            const auto offset = static_cast<int64_t>(elapsed) * ppm / 1000000;
+            const auto signed_timestamp = static_cast<int64_t>(anchor + elapsed) + offset;
+            const auto timestamp = static_cast<uint64_t>(signed_timestamp);
+            auto packet = heartbeat(7, timestamp, static_cast<uint32_t>(attempts + 1u));
+            packet.ttl_ms = 1000;
+            ASSERT_TRUE(signPacket(packet, cfg).accepted());
+            const auto now = anchor + elapsed + 100u;
+            nominal += verifyPacket(packet, cfg, now).accepted() ? 1u : 0u;
+            const auto holdover = read_peer_clock_holdover(anchor, elapsed + 100u, policy);
+            if (!holdover.has_value()) {
+                ++unavailable;
+            } else {
+                const auto reading = holdover.value_or(PeerClockReading{});
+                const auto result = verifyPacket(packet, cfg, reading.timestamp_ms, std::nullopt,
+                                                 reading.uncertainty_ms);
+                bounded += result.accepted() ? 1u : 0u;
+            }
+            ++attempts;
+        }
+        EXPECT_LE(bounded, nominal);
+        EXPECT_GT(unavailable, 0u);
+        std::cout << "[peer-clock-drift] sender_ppm=" << ppm << " attempts=" << attempts;
+        std::cout << " nominal_accepted=" << nominal << " holdover_accepted=" << bounded;
+        std::cout << " holdover_unavailable=" << unavailable << '\n';
+    }
+}
+
+TEST(PeerPacketAuth, SyntheticBurstLossAndDelayedArrivalBeyondWindow) {
+    auto cfg = auth_config();
+    SwarmStateCache cache;
+    cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+    size_t first_admitted = 0;
+    size_t first_rejected = 0;
+    // 128 transmissions: 2..70 missing, 1 delayed until after 71..128.
+    auto receive = [&](uint32_t seq) {
+        auto packet = heartbeat(7, 10000, seq);
+        if (!signPacket(packet, cfg).accepted() || !verifyPacket(packet, cfg, 10000).accepted()) {
+            ADD_FAILURE() << "fixture authentication failed";
+            return false;
+        }
+        return cache.observe_packet(packet, 10000).accepted;
+    };
+    for (uint32_t seq = 71; seq <= 128; ++seq) {
+        if (receive(seq)) {
+            ++first_admitted;
+        } else {
+            ++first_rejected;
+        }
+    }
+    if (receive(1)) {
+        ++first_admitted;
+    } else {
+        ++first_rejected;
+    }
+    const bool repeat = receive(128);
+    EXPECT_EQ(first_admitted, 58u);
+    EXPECT_EQ(first_rejected, 1u);
+    EXPECT_FALSE(repeat);
+    std::cout << "[peer-auth-burst] transmitted=128 missing=69 first_delivered=59";
+    std::cout << " first_admitted=" << first_admitted << " first_rejected=" << first_rejected;
+    std::cout << " duplicate_admitted=" << repeat << '\n';
+}
+
+TEST(PeerPacketAuth, SerializedAuthenticationOverheadByPacketType) {
+    auto cfg = auth_config();
+    const std::array<EdgePeerPacket, 4> packets = {
+        heartbeat(7, 1000, 1), obstacle_digest(7, 1000, 2),
+        consensus(7, 1000, 3, 1, ConsensusProposalType::NONE), emergency_corridor(7, 1000, 4)};
+    for (auto packet : packets) {
+        packet.auth_hook.clear();
+        const auto before = serialize_edge_packet_cbor(packet).size();
+        ASSERT_GT(before, 0u);
+        ASSERT_TRUE(signPacket(packet, cfg).accepted());
+        const auto wire = serialize_edge_packet_cbor(packet);
+        const auto after = wire.size();
+        ASSERT_GT(after, before);
+        const auto parsed = parse_edge_packet_cbor(wire);
+        ASSERT_TRUE(parsed.ok);
+        ASSERT_TRUE(verifyPacket(parsed.packet, cfg, 1000).accepted());
+        const double ratio = static_cast<double>(after - before) / static_cast<double>(before);
+        std::cout << "[peer-auth-wire] type=" << to_string(packet.packet_type);
+        std::cout << " unsigned_bytes=" << before << " signed_bytes=" << after;
+        std::cout << " added_bytes=" << after - before << " eta_auth=" << ratio << '\n';
+    }
+}
+
+TEST(SwarmStateCache, InProcessLedgerAdmissionLatencySamples) {
+    constexpr uint32_t samples = 10000;
+    const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto directory = std::filesystem::temp_directory_path();
+    const std::array<const char*, 3> modes = {"volatile", "journal_v1", "journal_v2"};
+    for (size_t mode = 0; mode < modes.size(); ++mode) {
+        const auto prefix = "uav-ledger-bench-" + std::to_string(timestamp) + "-";
+        const auto path = directory / (prefix + std::to_string(mode) + ".log");
+        std::vector<uint64_t> durations;
+        durations.reserve(samples);
+        {
+            SwarmStateCache cache;
+            if (mode != 0u) {
+                const auto key = mode == 2u ? std::string(32, 'k') : std::string{};
+                ASSERT_TRUE(cache.configure_replay_ledger(path.string(), true, key));
+            }
+            auto cfg = auth_config();
+            cache.configure_freshness({cfg.max_clock_skew_ms, cfg.max_packet_ttl_ms});
+            for (uint32_t sequence = 1; sequence <= samples; ++sequence) {
+                auto packet = heartbeat(7, 1000, sequence);
+                ASSERT_TRUE(signPacket(packet, cfg).accepted());
+                ASSERT_TRUE(verifyPacket(packet, cfg, 1000).accepted());
+                const auto begin = std::chrono::steady_clock::now();
+                const auto admission = cache.observe_packet(packet, 1000);
+                const auto end = std::chrono::steady_clock::now();
+                ASSERT_TRUE(admission.accepted);
+                const auto ns =
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();
+                durations.push_back(static_cast<uint64_t>(ns));
+            }
+            EXPECT_EQ(cache.last_sequence_number(7).value_or(0), samples);
+        }
+        std::sort(durations.begin(), durations.end());
+        const auto sum = std::accumulate(durations.begin(), durations.end(), 0.0);
+        std::cout << "[peer-ledger-inprocess] mode=" << modes[mode] << " n=" << durations.size();
+        std::cout << " mean_ns=" << sum / static_cast<double>(durations.size());
+        std::cout << " p50_ns=" << durations[durations.size() / 2];
+        std::cout << " p95_ns=" << durations[durations.size() * 95 / 100];
+        std::cout << " p99_ns=" << durations[durations.size() * 99 / 100];
+        std::cout << " min_ns=" << durations.front() << " max_ns=" << durations.back() << '\n';
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+    }
 }
 
 TEST(PeerPacketAuth, PqcPlaceholderReturnsUnsupported) {

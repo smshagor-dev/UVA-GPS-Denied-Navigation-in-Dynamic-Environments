@@ -1,11 +1,16 @@
 #pragma once
 
+#include "security/PeerPacketAuth.hpp"
+
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <vector>
 #include <unordered_map>
 #include <utility>
 
@@ -24,27 +29,62 @@ struct ReplayLedgerRecord {
     uint64_t bitmap{1u};
 };
 
-// A single-writer, append-only, durable replay journal on trusted local storage.
+enum class ReplaySequenceDecision : uint8_t {
+    advance,
+    reorder,
+    duplicate,
+    outside_window,
+};
+
+struct ReplayWindowUpdate {
+    ReplaySequenceDecision decision;
+    uint64_t bitmap;
+};
+
+// Pure production bitmap decision; callers commit the result under the cache mutex.
+[[nodiscard]] inline auto classify_replay_sequence(const ReplayLedgerRecord& old, uint32_t seq) {
+    constexpr uint32_t window_size = 64u;
+    if (seq > old.highest_sequence) {
+        const auto advance = seq - old.highest_sequence;
+        const auto bitmap =
+            advance >= window_size ? uint64_t{1} : (old.bitmap << advance) | uint64_t{1};
+        return ReplayWindowUpdate{ReplaySequenceDecision::advance, bitmap};
+    }
+    const auto distance = old.highest_sequence - seq;
+    if (distance >= window_size) {
+        return ReplayWindowUpdate{ReplaySequenceDecision::outside_window, old.bitmap};
+    }
+    const auto mask = uint64_t{1} << distance;
+    if ((old.bitmap & mask) != 0u) {
+        return ReplayWindowUpdate{ReplaySequenceDecision::duplicate, old.bitmap};
+    }
+    return ReplayWindowUpdate{ReplaySequenceDecision::reorder, old.bitmap | mask};
+}
+
+// Replay ledger: volatile by default, with an optional durable journal on trusted storage.
 // All callers synchronize access externally. Malformed/torn writes fail closed.
 class ReplayJournal {
 public:
-    [[nodiscard]] bool configure(const std::string& path, bool initialize_new) {
+    [[nodiscard]] bool configure(const std::string& path, bool initialize_new,
+                                 std::string_view integrity_key = {}) {
         enabled_ = true;
         healthy_ = false;
-        if (path.empty() || !path_.empty()) {
+        if (path.empty() || !path_.empty() ||
+            (!integrity_key.empty() && integrity_key.size() < 32u)) {
             return false;
         }
+        integrity_key_ = integrity_key;
         path_ = path;
         std::error_code ec;
         const bool exists = std::filesystem::exists(path, ec);
         if (ec || (!exists && !initialize_new)) {
             return false;
         }
-        if (!exists && !create_empty(path)) {
+        if (!exists && !create_empty(path, integrity_key_)) {
             return false;
         }
         std::unordered_map<uint32_t, ReplayLedgerRecord> restored;
-        if (!load(path, restored)) {
+        if (!load(path, restored, integrity_key_, previous_tag_)) {
             return false;
         }
         records_ = std::move(restored);
@@ -69,6 +109,8 @@ public:
 
     [[nodiscard]] bool persist(const ReplayLedgerRecord& record) {
         if (!enabled_) {
+            // Volatile mode retains replay history independently of presentation state.
+            records_[record.peer_id] = record;
             return true;
         }
         if (!healthy_) {
@@ -87,6 +129,11 @@ public:
         row += std::to_string(record.highest_sequence);
         row += " ";
         row += std::to_string(record.bitmap);
+        Tag next_tag{};
+        if (!integrity_key_.empty()) {
+            next_tag = record_tag(integrity_key_, previous_tag_, row);
+            row += " " + hex_tag(next_tag);
+        }
         row += "\n";
         const bool positioned = std::fseek(file, 0, SEEK_END) == 0;
         const bool written =
@@ -98,11 +145,53 @@ public:
             return false;
         }
         records_[record.peer_id] = record;
+        if (!integrity_key_.empty()) {
+            previous_tag_ = next_tag;
+        }
         return true;
     }
 
 private:
+    using Tag = std::array<uint8_t, 32>;
     static constexpr const char* kVersion = "UAV_REPLAY_LEDGER_V1";
+    static constexpr const char* kAuthenticatedVersion = "UAV_REPLAY_LEDGER_V2";
+
+    static std::string hex_tag(const Tag& tag) {
+        constexpr char hex[] = "0123456789abcdef";
+        std::string out;
+        out.reserve(64u);
+        for (const auto byte : tag) {
+            out.push_back(hex[byte >> 4u]);
+            out.push_back(hex[byte & 0x0fu]);
+        }
+        return out;
+    }
+
+    static bool equal_tag(std::string_view text, const Tag& expected) {
+        const auto encoded = hex_tag(expected);
+        if (text.size() != encoded.size()) {
+            return false;
+        }
+        unsigned char diff = 0u;
+        for (size_t i = 0; i < encoded.size(); ++i) {
+            diff |= static_cast<unsigned char>(text[i] ^ encoded[i]);
+        }
+        return diff == 0u;
+    }
+
+    static Tag genesis_tag(std::string_view key) {
+        constexpr std::string_view domain = "UAV_REPLAY_LEDGER_V2|genesis";
+        const std::vector<uint8_t> bytes(domain.begin(), domain.end());
+        return drone::security::hmacSha256Digest(key, bytes);
+    }
+
+    static Tag record_tag(std::string_view key, const Tag& previous, std::string_view row) {
+        constexpr std::string_view domain = "UAV_REPLAY_LEDGER_V2|record|";
+        std::vector<uint8_t> bytes(domain.begin(), domain.end());
+        bytes.insert(bytes.end(), previous.begin(), previous.end());
+        bytes.insert(bytes.end(), row.begin(), row.end());
+        return drone::security::hmacSha256Digest(key, bytes);
+    }
 
     static std::FILE* open_file(const std::string& path, const char* mode) {
 #ifdef _WIN32
@@ -127,13 +216,16 @@ private:
 #endif
     }
 
-    static bool create_empty(const std::string& path) {
+    static bool create_empty(const std::string& path, std::string_view key) {
         // Only use a private directory owned by this UAV's service account.
         std::FILE* file = open_file(path, "wb");
         if (file == nullptr) {
             return false;
         }
-        const std::string header = std::string(kVersion) + "\n";
+        std::string header = std::string(kVersion) + "\n";
+        if (!key.empty()) {
+            header = std::string(kAuthenticatedVersion) + " " + hex_tag(genesis_tag(key)) + "\n";
+        }
         const bool written = std::fwrite(header.data(), 1, header.size(), file) == header.size();
         const bool synced = written && flush_durable(file);
         const bool closed = std::fclose(file) == 0;
@@ -155,15 +247,41 @@ private:
     }
 
     static bool load(const std::string& path,
-                     std::unordered_map<uint32_t, ReplayLedgerRecord>& records) {
+                     std::unordered_map<uint32_t, ReplayLedgerRecord>& records,
+                     std::string_view key, Tag& previous_tag) {
         std::ifstream file(path, std::ios::binary);
         std::string row;
-        if (!std::getline(file, row) || file.eof() || row != kVersion) {
+        if (!std::getline(file, row) || file.eof()) {
             return false;
+        }
+        if (key.empty()) {
+            if (row != kVersion) {
+                return false;
+            }
+        } else {
+            const std::string prefix = std::string(kAuthenticatedVersion) + " ";
+            previous_tag = genesis_tag(key);
+            if (!row.starts_with(prefix) ||
+                !equal_tag(std::string_view(row).substr(prefix.size()), previous_tag)) {
+                return false;
+            }
         }
         while (std::getline(file, row)) {
             if (file.eof()) {
                 return false; // Missing final newline means a possibly torn write.
+            }
+            if (!key.empty()) {
+                const auto separator = row.rfind(' ');
+                if (separator == std::string::npos) {
+                    return false;
+                }
+                const auto body = std::string_view(row).substr(0, separator);
+                const auto next = record_tag(key, previous_tag, body);
+                if (!equal_tag(std::string_view(row).substr(separator + 1u), next)) {
+                    return false;
+                }
+                previous_tag = next;
+                row.resize(separator);
             }
             ReplayLedgerRecord record;
             if (!parse_record(row, record)) {
@@ -201,6 +319,10 @@ private:
     }
 
     std::string path_{};
+    // A distinct per-receiver integrity key; valid-prefix rollback still requires
+    // external trusted anchoring and is not prevented by this chain.
+    std::string integrity_key_{};
+    Tag previous_tag_{};
     bool enabled_{false};
     bool healthy_{true};
     std::unordered_map<uint32_t, ReplayLedgerRecord> records_{};

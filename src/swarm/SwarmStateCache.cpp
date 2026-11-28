@@ -8,7 +8,7 @@ namespace drone::swarm {
 SwarmStateCache::SwarmStateCache(SwarmStateCacheConfig config) : config_(config) {}
 
 SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket& packet,
-                                                           uint64_t now_ms) {
+                                                           uint64_t now_ms, size_t wire_size) {
     SwarmStateCacheObservation result;
     std::lock_guard lock(mutex_);
     if (!replay_journal_.healthy()) {
@@ -19,24 +19,23 @@ SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket&
     // Perform non-replay packet validation first; replay bits are committed atomically
     // under the cache mutex only after the candidate has passed all basic checks.
     const auto validation = validate_edge_packet(
-        packet, {now_ms, 0u, false, 1400u, 0u, config_.accepted_clock_skew_ms});
+        packet, {now_ms, 0u, false, kMaxEdgeWireBytes, wire_size, config_.accepted_clock_skew_ms});
     if (!validation.ok) {
         result.reason = validation.error;
         return result;
     }
 
-    constexpr uint32_t replay_window_size = 64u;
     const auto existing = peers_.find(packet.sender_id);
     std::optional<ReplayLedgerRecord> old;
-    if (replay_journal_.enabled()) {
-        if (const auto* saved = replay_journal_.find(packet.sender_id); saved != nullptr) {
-            old = *saved;
-        }
+    if (const auto* saved = replay_journal_.find(packet.sender_id); saved != nullptr) {
+        old = *saved;
     }
-    if (!old.has_value() && existing != peers_.end()) {
-        old = ReplayLedgerRecord{packet.sender_id, existing->second.trust_epoch,
-                                 existing->second.last_sequence_number,
-                                 existing->second.replay_window_bitmap};
+    // Never evict security state to admit a new sender, even in volatile mode.
+    // The bound is the number of distinct admitted identities in this ledger.
+    if (!old.has_value() && replay_journal_.peer_count() >= config_.max_entries) {
+        result.reason = replay_journal_.enabled() ? "replay journal peer limit reached"
+                                                  : "replay ledger peer limit reached";
+        return result;
     }
 
     uint64_t next_replay_bitmap = 1u;
@@ -48,43 +47,28 @@ SwarmStateCacheObservation SwarmStateCache::observe_packet(const EdgePeerPacket&
             return result;
         }
         if (packet.trust_epoch == previous.epoch) {
-            if (packet.sequence_number > previous.highest_sequence) {
-                const uint32_t advance = packet.sequence_number - previous.highest_sequence;
-                next_replay_bitmap = advance >= replay_window_size
-                                         ? uint64_t{1}
-                                         : (previous.bitmap << advance) | uint64_t{1};
-            } else {
-                const uint32_t distance = previous.highest_sequence - packet.sequence_number;
-                if (distance >= replay_window_size) {
-                    result.reason = "sequence outside replay window";
-                    return result;
-                }
-                const uint64_t mask = uint64_t{1} << distance;
-                if ((previous.bitmap & mask) != 0u) {
-                    result.reason = "stale sequence number";
-                    return result;
-                }
-                next_replay_bitmap = previous.bitmap | mask;
-                reordered = true;
+            const auto update = classify_replay_sequence(previous, packet.sequence_number);
+            if (update.decision == ReplaySequenceDecision::outside_window) {
+                result.reason = "sequence outside replay window";
+                return result;
             }
+            if (update.decision == ReplaySequenceDecision::duplicate) {
+                result.reason = "stale sequence number";
+                return result;
+            }
+            next_replay_bitmap = update.bitmap;
+            reordered = update.decision == ReplaySequenceDecision::reorder;
         }
     }
 
-    if (replay_journal_.enabled()) {
-        if (replay_journal_.find(packet.sender_id) == nullptr &&
-            replay_journal_.peer_count() >= config_.max_entries) {
-            result.reason = "replay journal peer limit reached";
-            return result;
-        }
-        // Write+sync before updating in-memory state or admitting the packet.
-        const uint32_t high =
-            reordered && old.has_value() ? old->highest_sequence : packet.sequence_number;
-        const ReplayLedgerRecord record{packet.sender_id, packet.trust_epoch, high,
-                                        next_replay_bitmap};
-        if (!replay_journal_.persist(record)) {
-            result.reason = "replay journal write failed";
-            return result;
-        }
+    // Commit the independent replay ledger before presentation updates or admission.
+    // Durable mode additionally writes and syncs before committing the record.
+    const uint32_t high =
+        reordered && old.has_value() ? old->highest_sequence : packet.sequence_number;
+    const ReplayLedgerRecord record{packet.sender_id, packet.trust_epoch, high, next_replay_bitmap};
+    if (!replay_journal_.persist(record)) {
+        result.reason = "replay journal write failed";
+        return result;
     }
 
     if (reordered) {
@@ -159,7 +143,8 @@ void SwarmStateCache::expire(uint64_t now_ms) {
         const auto age_ms = now_ms > it->second.last_packet_timestamp_ms
                                 ? (now_ms - it->second.last_packet_timestamp_ms)
                                 : 0u;
-        // Retain the peer sequence while an earlier signed packet may still be fresh.
+        // Presentation expiry is independent of the retained security ledger.
+        // Preserve the existing presentation retention policy for compatibility.
         const uint64_t max_age =
             config_.accepted_clock_skew_ms >
                     std::numeric_limits<uint64_t>::max() - config_.maximum_authenticated_ttl_ms
@@ -182,13 +167,15 @@ void SwarmStateCache::configure_freshness(SwarmCacheFreshnessPolicy policy) {
     config_.maximum_authenticated_ttl_ms = policy.max_authenticated_ttl_ms;
 }
 
-bool SwarmStateCache::configure_replay_ledger(const std::string& path, bool initialize_new) {
+bool SwarmStateCache::configure_replay_ledger(const std::string& p, bool init,
+                                              std::string_view key) {
     std::lock_guard lock(mutex_);
-    if (!peers_.empty()) {
-        // Activating durability after peer admission would miss historical packets.
+    if (replay_journal_.peer_count() != 0u || !peers_.empty()) {
+        // Activating durability after admission would miss historical packets,
+        // including peers whose presentation records have expired or been cleared.
         return replay_journal_.configure("", false);
     }
-    if (!replay_journal_.configure(path, initialize_new)) {
+    if (!replay_journal_.configure(p, init, key)) {
         return false;
     }
     if (replay_journal_.peer_count() > config_.max_entries) {
@@ -200,6 +187,7 @@ bool SwarmStateCache::configure_replay_ledger(const std::string& path, bool init
 
 void SwarmStateCache::clear() {
     std::lock_guard lock(mutex_);
+    // Clearing presentation state is not authorization to reset replay history.
     peers_.clear();
 }
 
@@ -240,10 +228,6 @@ bool SwarmStateCache::split_swarm_isolated() const {
 
 std::optional<uint32_t> SwarmStateCache::last_sequence_number(uint32_t peer_id) const {
     std::lock_guard lock(mutex_);
-    const auto it = peers_.find(peer_id);
-    if (it != peers_.end()) {
-        return it->second.last_sequence_number;
-    }
     if (const auto* persisted = replay_journal_.find(peer_id); persisted != nullptr) {
         return persisted->highest_sequence;
     }

@@ -2,7 +2,9 @@
 """Repeatable, uncalibrated network-emulation stress study of replay policy.
 
 No generated event is an RF measurement. All runs assume authenticated, fresh
-packets and a single receiver, epoch, and independent per-sender sequences.
+packets and a single receiver, epoch, and independent per-sender sequences
+for sequence-only parity. The separate timed path evaluates a fixed TTL/skew
+policy using synthetic transmit and receive timestamps.
 """
 
 from __future__ import annotations
@@ -124,6 +126,63 @@ def verify_native(binary: Path, received):
     return True
 
 
+def timed_reference(sent, received, ttl_ms=1000, skew_ms=2000):
+    """Independent freshness decision followed by sequence reference."""
+    timestamps = {event.identity: event.time_ms for event in sent}
+    fresh = [
+        -skew_ms <= event.time_ms - timestamps[event.identity] <= ttl_ms + skew_ms
+        for event in received
+    ]
+    window = iter(
+        expected_window_decisions([event for event, ok in zip(received, fresh) if ok])
+    )
+    accepted = [next(window) if ok else False for ok in fresh]
+    return timestamps, fresh, accepted
+
+
+def verify_native_timed(binary, sent, received):
+    """Verify CBOR/time/cache composition for generated valid HMAC packets."""
+    timestamps, fresh, expected = timed_reference(sent, received)
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "timed.csv"
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("sender_id", "epoch", "sequence", "tx_ms", "rx_ms"))
+            for event in received:
+                writer.writerow(
+                    (*event.identity, timestamps[event.identity], event.time_ms)
+                )
+        proc = subprocess.run(
+            [str(binary.resolve()), "--timed", str(path)],
+            capture_output=True,
+            text=True,
+            timeout=90,
+            check=True,
+        )
+    rows = list(csv.DictReader(proc.stdout.splitlines()))
+    if len(rows) != len(expected):
+        raise AssertionError("timed native output count mismatch")
+    for row, event, auth_ok, accepted in zip(rows, received, fresh, expected):
+        observed = tuple(
+            int(row[key])
+            for key in ("sender_id", "epoch", "sequence", "tx_ms", "rx_ms")
+        )
+        wanted = (*event.identity, timestamps[event.identity], event.time_ms)
+        if observed != wanted:
+            raise AssertionError("timed native input provenance mismatch")
+        if row["auth_accepted"] != str(int(auth_ok)):
+            raise AssertionError("timed native freshness mismatch")
+        if row["accepted"] != str(int(accepted)):
+            raise AssertionError("timed native admission mismatch")
+    return {
+        "arrivals": len(received),
+        "freshness_rejections": len(received) - sum(fresh),
+        "sequence_rejections_after_freshness": sum(fresh) - sum(expected),
+        "admitted": sum(expected),
+        "native_verified": True,
+    }
+
+
 def percentile(values, fraction):
     ordered = sorted(values)
     return ordered[min(len(ordered) - 1, int(fraction * (len(ordered) - 1)))]
@@ -151,6 +210,13 @@ def study(seeds=12, packets_per_peer=240, native=None):
         "not_a_validated_fanet_channel_model": True,
         "authenticated_and_fresh_packets_assumed": True,
         "native_cpp_per_arrival_verified": native is not None,
+        "timed_native_policy": {
+            "ttl_ms": 1000,
+            "skew_ms": 2000,
+            "capacity": 32,
+            "epoch": 1,
+            "authentication": "valid synthetic group HMAC via CBOR round trip",
+        },
         "seed_count_per_scenario": seeds,
         "packets_per_peer": packets_per_peer,
         "confidence_interval": "95% percentile cluster bootstrap over independent seeds; descriptive, not population generalization",
@@ -162,12 +228,15 @@ def study(seeds=12, packets_per_peer=240, native=None):
             seed = 1701 + scenario_index * 100000 + iteration * 7919
             tx, rx = generate(name, seed, packets_per_peer)
             report = analyze(tx, rx, source="synthetic")
+            timed = None
             if native is not None:
                 verify_native(native, rx)
+                timed = verify_native_timed(native, tx, rx)
             t, strict, window = report["trace"], report["strict"], report["window_64"]
             records.append(
                 {
                     "seed": seed,
+                    "timed_native": timed,
                     "transmitted": t["transmitted_distinct"],
                     "delivered_unique": t["received_distinct"],
                     "duplicates": t["observed_duplicate_deliveries"],

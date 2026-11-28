@@ -47,6 +47,7 @@
 #include <iomanip>
 #include <mutex>
 #include <sstream>
+#include <stdexcept>
 #include <tuple>
 #include <string_view>
 #include <vector>
@@ -173,7 +174,11 @@ void apply_edge_protocol_config(NodeConfig& cfg) {
         cfg.edge_serialization_mode = *mode;
     }
     if (const auto mode = drone::utils::simple_json::extract_string(content, "mode")) {
-        cfg.edge_auth.mode = drone::security::parse_auth_mode(*mode).value_or(cfg.edge_auth.mode);
+        const auto parsed_mode = drone::security::parse_auth_mode(*mode);
+        if (!parsed_mode.has_value()) {
+            throw std::invalid_argument("unknown configured edge authentication mode");
+        }
+        cfg.edge_auth.mode = *parsed_mode;
     }
     if (const auto allow =
             drone::utils::simple_json::extract_bool(content, "allow_unsigned_in_simulation")) {
@@ -189,6 +194,26 @@ void apply_edge_protocol_config(NodeConfig& cfg) {
     if (const auto skew = drone::utils::simple_json::extract_u64(content, "max_clock_skew_ms")) {
         cfg.edge_auth.max_clock_skew_ms = *skew;
     }
+    auto& holdover = cfg.edge_auth.clock_holdover;
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_max_elapsed_ms")) {
+        holdover.max_elapsed_ms = *value;
+    }
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_initial_error_ms")) {
+        holdover.initial_uncertainty_ms = *value;
+    }
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_max_error_ms")) {
+        holdover.max_uncertainty_ms = *value;
+    }
+    if (const auto value =
+            drone::utils::simple_json::extract_u64(content, "clock_holdover_bound_ppm")) {
+        if (*value > 1000000u) {
+            throw std::invalid_argument("clock holdover oscillator bound outside range");
+        }
+        holdover.oscillator_bound_ppm = static_cast<uint32_t>(*value);
+    }
     if (const auto ttl = drone::utils::simple_json::extract_u64(content, "max_packet_ttl_ms")) {
         if (*ttl > 0 && *ttl <= std::numeric_limits<uint32_t>::max()) {
             cfg.edge_auth.max_packet_ttl_ms = static_cast<uint32_t>(*ttl);
@@ -196,6 +221,22 @@ void apply_edge_protocol_config(NodeConfig& cfg) {
     }
     if (const auto env = drone::utils::simple_json::extract_string(content, "shared_secret_env")) {
         cfg.edge_auth.shared_secret_env = *env;
+    }
+    if (const auto derive =
+            drone::utils::simple_json::extract_bool(content, "derive_per_node_epoch_keys")) {
+        cfg.edge_auth.derive_per_node_epoch_keys = *derive;
+    }
+    if (const auto deadline =
+            drone::utils::simple_json::extract_u64(content, "previous_epoch_accept_until_ms")) {
+        cfg.edge_auth.previous_epoch_accept_until_ms = deadline;
+    }
+    if (const auto ledger =
+            drone::utils::simple_json::extract_string(content, "replay_ledger_path")) {
+        cfg.edge_auth.replay_ledger_path = *ledger;
+    }
+    if (const auto initialize =
+            drone::utils::simple_json::extract_bool(content, "initialize_new_replay_ledger")) {
+        cfg.edge_auth.initialize_new_replay_ledger = *initialize;
     }
 }
 
@@ -336,7 +377,11 @@ void apply_env_overrides(NodeConfig& cfg) {
         cfg.edge_serialization_mode = *value;
     }
     if (const auto value = env_var("DRONE_EDGE_AUTH_MODE")) {
-        cfg.edge_auth.mode = drone::security::parse_auth_mode(*value).value_or(cfg.edge_auth.mode);
+        const auto parsed_mode = drone::security::parse_auth_mode(*value);
+        if (!parsed_mode.has_value()) {
+            throw std::invalid_argument("unknown DRONE_EDGE_AUTH_MODE");
+        }
+        cfg.edge_auth.mode = *parsed_mode;
     }
 }
 
@@ -1150,6 +1195,57 @@ int run_main(int argc, char** argv) {
     }
     if (edge_auth_cfg.mode == drone::security::AuthMode::PQC_HYBRID_PLACEHOLDER) {
         spdlog::warn("PQC hybrid auth is roadmap-only in this build.");
+    }
+    if (edge_auth_cfg.mode == drone::security::AuthMode::PER_NODE_HMAC_SHA256) {
+        const auto key_file = env_var("DRONE_EDGE_NODE_KEY_FILE");
+        if (!key_file.has_value() || key_file->empty()) {
+            spdlog::error("Per-node HMAC requires a private DRONE_EDGE_NODE_KEY_FILE");
+            return 1;
+        }
+        // The service account must own/protect this file and its parent directory.
+        std::error_code file_error;
+        const auto status = std::filesystem::symlink_status(*key_file, file_error);
+        if (file_error || !std::filesystem::is_regular_file(status)) {
+            spdlog::error("Per-node HMAC provisioning must be a regular, non-symlink file");
+            return 1;
+        }
+#ifndef _WIN32
+        constexpr auto untrusted_permissions =
+            std::filesystem::perms::group_all | std::filesystem::perms::others_all;
+        if ((status.permissions() & untrusted_permissions) != std::filesystem::perms::none) {
+            spdlog::error("Per-node HMAC provisioning must not grant group or other permissions");
+            return 1;
+        }
+#endif
+        const auto size = std::filesystem::file_size(*key_file, file_error);
+        if (file_error || size > 262144u) {
+            spdlog::error("Per-node HMAC provisioning file is unavailable or oversized");
+            return 1;
+        }
+        std::ifstream keys(*key_file);
+        const auto loaded =
+            drone::security::loadPerNodeHmacProvisioning(keys, edge_auth_cfg, cfg.drone_id);
+        if (!keys.is_open() || !loaded.accepted()) {
+            spdlog::error("Per-node HMAC provisioning is invalid");
+            return 1;
+        }
+    }
+    if (const auto journal_key = env_var("DRONE_EDGE_REPLAY_LEDGER_KEY")) {
+        // Use the exact 64 ASCII hex characters as the journal HMAC key.
+        if (journal_key->size() != 64u ||
+            !std::all_of(journal_key->begin(), journal_key->end(),
+                         [](unsigned char ch) { return std::isxdigit(ch) != 0; }) ||
+            std::all_of(journal_key->begin(), journal_key->end(),
+                        [](char ch) { return ch == '0'; })) {
+            spdlog::error("DRONE_EDGE_REPLAY_LEDGER_KEY requires a nonzero 64-character hex key");
+            return 1;
+        }
+        edge_auth_cfg.replay_ledger_integrity_key = *journal_key;
+    }
+    const auto auth_policy = drone::security::validatePacketAuthConfig(edge_auth_cfg);
+    if (!auth_policy.accepted()) {
+        spdlog::error("Invalid edge packet authentication configuration: {}", auth_policy.reason);
+        return 1;
     }
     net->configure_packet_auth(edge_auth_cfg);
 

@@ -87,6 +87,25 @@ std::optional<double> extract_number(const std::string& content, const std::stri
     return std::nullopt;
 }
 
+// Integer fields require a complete decimal token, without a double conversion.
+template <typename Integer>
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+std::optional<Integer> extract_integer(const std::string& content, const std::string& key) {
+    const std::regex pattern("\"" + key + "\"\\s*:\\s*(-?[0-9]+)\\s*[,}]", std::regex::icase);
+    std::smatch match;
+    if (!std::regex_search(content, match, pattern)) {
+        return std::nullopt;
+    }
+    const auto token = match[1].str();
+    Integer value{};
+    const auto* end = token.data() + token.size();
+    const auto parsed = std::from_chars(token.data(), end, value);
+    if (parsed.ec != std::errc{} || parsed.ptr != end) {
+        return std::nullopt;
+    }
+    return value;
+}
+
 // Both string arguments have distinct roles (JSON document and field name).
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 std::optional<bool> extract_bool(const std::string& content, const std::string& key) {
@@ -207,7 +226,7 @@ public:
         return header;
     }
 
-    std::optional<int64_t> read_int() {
+    std::optional<int> read_int() {
         if (!ensure(1))
             return std::nullopt;
         const uint8_t initial = bytes_[offset_];
@@ -220,13 +239,24 @@ public:
         const auto value = read_len(initial & 0x1F);
         if (!value.has_value())
             return std::nullopt;
-        if (major == 0)
-            return static_cast<int64_t>(*value);
-        if (*value > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
-            error_ = "negative integer overflow";
+        if (*value > static_cast<uint64_t>(std::numeric_limits<int>::max())) {
+            error_ = "cbor signed payload integer out of range";
             return std::nullopt;
         }
-        return -1 - static_cast<int64_t>(*value);
+        const auto magnitude = static_cast<int>(*value);
+        return major == 0 ? magnitude : -1 - magnitude;
+    }
+
+    std::optional<uint32_t> read_uint32() {
+        const auto value = read_uint();
+        if (!value.has_value()) {
+            return std::nullopt;
+        }
+        if (*value > std::numeric_limits<uint32_t>::max()) {
+            error_ = "cbor unsigned payload integer out of range";
+            return std::nullopt;
+        }
+        return static_cast<uint32_t>(*value);
     }
 
     std::optional<double> read_double() {
@@ -242,6 +272,10 @@ public:
         }
         double value = 0.0;
         std::memcpy(&value, &bits, sizeof(value));
+        if (!std::isfinite(value)) {
+            error_ = "non-finite cbor number";
+            return std::nullopt;
+        }
         return value;
     }
 
@@ -463,8 +497,8 @@ bool read_cbor_payload(CborReader& reader, EdgePeerPacket& packet, std::string& 
         if (!peer_count || !stale_peer_count || !battery || !motor || !link || !fault || !health ||
             !autonomy)
             break;
-        p.peer_count = static_cast<int>(*peer_count);
-        p.stale_peer_count = static_cast<int>(*stale_peer_count);
+        p.peer_count = *peer_count;
+        p.stale_peer_count = *stale_peer_count;
         p.battery_pct = *battery;
         p.motor_health = *motor;
         p.link_quality = *link;
@@ -520,13 +554,13 @@ bool read_cbor_payload(CborReader& reader, EdgePeerPacket& packet, std::string& 
         ObstacleDigestPayload p;
         const auto local = reader.read_int();
         const auto shared = reader.read_int();
-        const auto freshness = reader.read_uint();
+        const auto freshness = reader.read_uint32();
         const auto digest = reader.read_string();
         if (!local || !shared || !freshness || !digest)
             break;
-        p.local_obstacle_count = static_cast<int>(*local);
-        p.shared_obstacle_count = static_cast<int>(*shared);
-        p.freshness_ms = static_cast<uint32_t>(*freshness);
+        p.local_obstacle_count = *local;
+        p.shared_obstacle_count = *shared;
+        p.freshness_ms = *freshness;
         p.digest_id = *digest;
         packet.obstacle_digest = p;
         return true;
@@ -568,7 +602,7 @@ bool read_cbor_payload(CborReader& reader, EdgePeerPacket& packet, std::string& 
         p.proposal_type = static_cast<ConsensusProposalType>(*proposal);
         p.consensus_state = *state;
         p.consensus_epoch = *epoch;
-        p.quorum_count = static_cast<int>(*quorum);
+        p.quorum_count = *quorum;
         p.local_safety_override = *override;
         packet.consensus_state = p;
         return true;
@@ -581,13 +615,13 @@ bool read_cbor_payload(CborReader& reader, EdgePeerPacket& packet, std::string& 
         EmergencyCorridorPayload p;
         const auto center = reader.read_vec3();
         const auto radius = reader.read_double();
-        const auto hold = reader.read_uint();
+        const auto hold = reader.read_uint32();
         const auto summary = reader.read_string();
         if (!center || !radius || !hold || !summary)
             break;
         p.center = *center;
         p.radius_m = *radius;
-        p.hold_ttl_ms = static_cast<uint32_t>(*hold);
+        p.hold_ttl_ms = *hold;
         p.summary = *summary;
         packet.emergency_corridor = p;
         return true;
@@ -823,6 +857,10 @@ std::string serialize_edge_packet_json(const EdgePeerPacket& packet) {
 
 EdgePacketParseResult parse_edge_packet_json(std::string_view wire) {
     EdgePacketParseResult result;
+    if (wire.size() > kMaxEdgeWireBytes) {
+        result.error = "packet exceeds max size";
+        return result;
+    }
     const std::string content(wire.begin(), wire.end());
     const auto first = content.find_first_not_of(" \t\r\n");
     const auto last = content.find_last_not_of(" \t\r\n");
@@ -843,11 +881,11 @@ EdgePacketParseResult parse_edge_packet_json(std::string_view wire) {
         return result;
     }
 
-    const auto sender_id = extract_number(content, "sender_id");
-    const auto timestamp_ms = extract_number(content, "timestamp_ms");
-    const auto sequence_number = extract_number(content, "sequence_number");
-    const auto trust_epoch = extract_number(content, "trust_epoch");
-    const auto ttl_ms = extract_number(content, "ttl_ms");
+    const auto sender_id = extract_integer<uint32_t>(content, "sender_id");
+    const auto timestamp_ms = extract_integer<uint64_t>(content, "timestamp_ms");
+    const auto sequence_number = extract_integer<uint32_t>(content, "sequence_number");
+    const auto trust_epoch = extract_integer<uint64_t>(content, "trust_epoch");
+    const auto ttl_ms = extract_integer<uint32_t>(content, "ttl_ms");
     if (!sender_id.has_value() || !timestamp_ms.has_value() || !sequence_number.has_value() ||
         !trust_epoch.has_value() || !ttl_ms.has_value()) {
         result.error = "missing required numeric field";
@@ -855,21 +893,26 @@ EdgePacketParseResult parse_edge_packet_json(std::string_view wire) {
     }
 
     result.packet.packet_type = *type;
-    result.packet.sender_id = static_cast<uint32_t>(*sender_id);
-    result.packet.timestamp_ms = static_cast<uint64_t>(*timestamp_ms);
-    result.packet.sequence_number = static_cast<uint32_t>(*sequence_number);
-    result.packet.trust_epoch = static_cast<uint64_t>(*trust_epoch);
+    result.packet.sender_id = *sender_id;
+    result.packet.timestamp_ms = *timestamp_ms;
+    result.packet.sequence_number = *sequence_number;
+    result.packet.trust_epoch = *trust_epoch;
     result.packet.source =
         normalize_edge_source_tag(extract_string(content, "source").value_or("unavailable"));
-    result.packet.ttl_ms = static_cast<uint32_t>(*ttl_ms);
+    result.packet.ttl_ms = *ttl_ms;
     result.packet.auth_hook = extract_string(content, "auth_hook").value_or("unsigned");
 
     switch (*type) {
     case EdgePacketType::HEARTBEAT: {
         HeartbeatPayload payload;
-        payload.peer_count = static_cast<int>(extract_number(content, "peer_count").value_or(0.0));
-        payload.stale_peer_count =
-            static_cast<int>(extract_number(content, "stale_peer_count").value_or(0.0));
+        const auto count = extract_integer<int>(content, "peer_count");
+        const auto stale = extract_integer<int>(content, "stale_peer_count");
+        if (!count.has_value() || !stale.has_value()) {
+            result.error = "invalid heartbeat integer";
+            return result;
+        }
+        payload.peer_count = *count;
+        payload.stale_peer_count = *stale;
         payload.battery_pct = extract_number(content, "battery_pct").value_or(0.0);
         payload.motor_health = extract_number(content, "motor_health").value_or(0.0);
         payload.link_quality = extract_number(content, "link_quality").value_or(0.0);
@@ -906,12 +949,16 @@ EdgePacketParseResult parse_edge_packet_json(std::string_view wire) {
     }
     case EdgePacketType::OBSTACLE_DIGEST: {
         ObstacleDigestPayload payload;
-        payload.local_obstacle_count =
-            static_cast<int>(extract_number(content, "local_obstacle_count").value_or(0.0));
-        payload.shared_obstacle_count =
-            static_cast<int>(extract_number(content, "shared_obstacle_count").value_or(0.0));
-        payload.freshness_ms =
-            static_cast<uint32_t>(extract_number(content, "freshness_ms").value_or(0.0));
+        const auto local = extract_integer<int>(content, "local_obstacle_count");
+        const auto shared = extract_integer<int>(content, "shared_obstacle_count");
+        const auto freshness = extract_integer<uint32_t>(content, "freshness_ms");
+        if (!local.has_value() || !shared.has_value() || !freshness.has_value()) {
+            result.error = "invalid obstacle integer";
+            return result;
+        }
+        payload.local_obstacle_count = *local;
+        payload.shared_obstacle_count = *shared;
+        payload.freshness_ms = *freshness;
         payload.digest_id = extract_string(content, "digest_id").value_or("");
         result.packet.obstacle_digest = payload;
         break;
@@ -931,10 +978,14 @@ EdgePacketParseResult parse_edge_packet_json(std::string_view wire) {
                 .value_or(ConsensusProposalType::NONE);
         payload.consensus_state =
             extract_string(content, "consensus_state").value_or("single_node");
-        payload.consensus_epoch =
-            static_cast<uint64_t>(extract_number(content, "consensus_epoch").value_or(0.0));
-        payload.quorum_count =
-            static_cast<int>(extract_number(content, "quorum_count").value_or(0.0));
+        const auto epoch = extract_integer<uint64_t>(content, "consensus_epoch");
+        const auto quorum = extract_integer<int>(content, "quorum_count");
+        if (!epoch.has_value() || !quorum.has_value()) {
+            result.error = "invalid consensus integer";
+            return result;
+        }
+        payload.consensus_epoch = *epoch;
+        payload.quorum_count = *quorum;
         payload.local_safety_override =
             extract_bool(content, "local_safety_override").value_or(false);
         result.packet.consensus_state = payload;
@@ -944,8 +995,12 @@ EdgePacketParseResult parse_edge_packet_json(std::string_view wire) {
         EmergencyCorridorPayload payload;
         payload.center = extract_vec3(content, "center_xyz").value_or(Eigen::Vector3d::Zero());
         payload.radius_m = extract_number(content, "radius_m").value_or(0.0);
-        payload.hold_ttl_ms =
-            static_cast<uint32_t>(extract_number(content, "hold_ttl_ms").value_or(0.0));
+        const auto hold = extract_integer<uint32_t>(content, "hold_ttl_ms");
+        if (!hold.has_value()) {
+            result.error = "invalid emergency hold TTL";
+            return result;
+        }
+        payload.hold_ttl_ms = *hold;
         payload.summary = extract_string(content, "summary").value_or("");
         result.packet.emergency_corridor = payload;
         break;
@@ -984,6 +1039,10 @@ std::vector<uint8_t> serialize_edge_packet_cbor(const EdgePeerPacket& packet) {
 
 EdgePacketParseResult parse_edge_packet_cbor(std::span<const uint8_t> wire) {
     EdgePacketParseResult result;
+    if (wire.size() > kMaxEdgeWireBytes) {
+        result.error = "packet exceeds max size";
+        return result;
+    }
     if (wire.empty()) {
         result.error = "malformed cbor packet";
         return result;
