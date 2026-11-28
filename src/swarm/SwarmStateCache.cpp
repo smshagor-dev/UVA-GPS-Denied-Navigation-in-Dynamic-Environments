@@ -167,15 +167,14 @@ void SwarmStateCache::configure_freshness(SwarmCacheFreshnessPolicy policy) {
     config_.maximum_authenticated_ttl_ms = policy.max_authenticated_ttl_ms;
 }
 
-bool SwarmStateCache::configure_replay_ledger(const std::string& path, bool initialize_new,
-                                             std::string_view integrity_key) {
+bool SwarmStateCache::configure_replay_ledger(const std::string& p, bool init, std::string_view key) {
     std::lock_guard lock(mutex_);
     if (replay_journal_.peer_count() != 0u || !peers_.empty()) {
         // Activating durability after admission would miss historical packets,
         // including peers whose presentation records have expired or been cleared.
         return replay_journal_.configure("", false);
     }
-    if (!replay_journal_.configure(path, initialize_new, integrity_key)) {
+    if (!replay_journal_.configure(p, init, key)) {
         return false;
     }
     if (replay_journal_.peer_count() > config_.max_entries) {
