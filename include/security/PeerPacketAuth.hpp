@@ -66,6 +66,8 @@ struct PacketAuthConfig {
     // Optional durable replay state on trusted, single-writer local storage.
     std::string replay_ledger_path{};
     bool initialize_new_replay_ledger{false};
+    // Optional distinct key for V2 journal integrity; not a rollback anchor.
+    std::string replay_ledger_integrity_key{};
 };
 
 struct PacketAuthOutcome {
