@@ -28,3 +28,18 @@ Source of executed results: [GCC report](evidence/ADMISSION_GCC_0b6de97_RESULTS.
 | Mathematical claims and title | Evidence narrows contribution to authenticated admission and replay-state retention | Eq. 8 fresh forgery definition, Eq. 9 conditional retention, title/figures/conclusion must be revised; do not imply physical identity from group HMAC. |
 
 This matrix is an engineering evidence tracker, not a claim that every reviewer request is resolved or the manuscript is ready to resubmit.
+
+## Follow-up editor concerns — implementation and evidence gates
+
+The following changes are proposed in the current revision branch; their status is
+source implementation, not newly executed evidence. Preserve the earlier pinned
+results separately.
+
+| Concern | Implementation / required evidence |
+|---|---|
+| Metadata-first classification | Signed modes verify the authenticator before time, TTL, epoch and revocation policy; invalid MAC regression checks that metadata does not determine the result. Missing signatures, unknown keys, parsing and lookup costs can still differ. No claim of protocol constant time. |
+| Production callback boundary | Actual decoded-message dispatch now gates the application callback on successful edge admission; new regression exercises this production function, not live UDP sockets. |
+| Rejection diagnostics | Ingress reports an aggregate rejection result without per-packet rejection logs or rejected packet-specific serialization metrics. Aggregate traffic metrics and lower-layer timing remain observable. |
+| Timing evidence | Focused CI exports all 60,000 rejection-timing observations in execution order; the package requires the CSV and validates counts and order. Compare against a separately executed baseline before reporting mitigation effects. |
+| Reproducibility | Require named security regressions in full and focused JUnit and reject skipped, failed or duplicate tests. New results must refer to the final checkout. |
+| Outstanding | Live transport experiment, timing statistics, independent archive verification, complete reviewer comments and version-specific DOI. |

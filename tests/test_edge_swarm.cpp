@@ -1540,6 +1540,19 @@ TEST(PeerPacketAuth, InProcessRejectionTimingCharacterization) {
             durations[selected].push_back(static_cast<uint64_t>(ns));
         }
     }
+    // Export in original measurement order, outside the measured interval.
+    std::ofstream raw("peer-auth-rejection-timing.csv", std::ios::trunc);
+    ASSERT_TRUE(raw.is_open());
+    raw << "round,position,case,elapsed_ns\n";
+    for (size_t sample = 0; sample < samples; ++sample) {
+        for (size_t position = 0; position < cases.size(); ++position) {
+            const size_t selected = (position + sample) % cases.size();
+            raw << sample << ',' << position << ',' << cases[selected].name << ','
+                << durations[selected][sample] << '\n';
+        }
+    }
+    raw.close();
+    ASSERT_TRUE(raw.good());
     for (size_t index = 0; index < cases.size(); ++index) {
         auto& values = durations[index];
         std::sort(values.begin(), values.end());

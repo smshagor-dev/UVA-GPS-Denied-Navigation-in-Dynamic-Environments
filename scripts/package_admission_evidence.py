@@ -8,6 +8,7 @@ proof of physical UAV validation. It never substitutes planned results for data.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import io
 import json
@@ -28,6 +29,8 @@ SOURCE_FILES = (
     "scripts/peer_replay_trace_analysis.py",
     "scripts/package_admission_evidence.py",
     "tests/test_edge_swarm.cpp",
+    "tests/test_swarm_security.cpp",
+    "tests/test_package_admission_evidence.py",
     "tests/peer_replay_cache_cli.cpp",
     "tests/test_peer_replay_scenario_study.py",
     "tests/test_peer_replay_trace_analysis.py",
@@ -41,6 +44,26 @@ def git(*args: str) -> bytes:
     return subprocess.check_output(["git", *args])
 
 
+REQUIRED_REGRESSIONS = {
+    "PeerPacketAuth.ProductionDispatchRejectsBeforeApplicationCallback",
+    "PeerPacketAuth.InvalidMacDoesNotClassifyReceiverPolicy",
+    "PeerPacketAuth.InProcessRejectionTimingCharacterization",
+    "PeerPacketAuth.WireAdmissionRejectionsPreservePeerAndConsensusState",
+    "SwarmStateCache.VolatileLedgerRefusesNewPeersAtCapacityWithoutEviction",
+    "SwarmStateCache.VolatileLedgerSurvivesNonMonotonicTimestampExpiry",
+}
+
+TIMING_CASES = (
+    "valid",
+    "invalid_mac",
+    "wrong_epoch",
+    "stale",
+    "future",
+    "unsigned",
+)
+TIMING_ROUNDS = 10_000
+
+
 def successful_junit(data: bytes) -> dict[str, int]:
     root = ET.fromstring(data)
     cases = list(root.iter("testcase"))
@@ -50,9 +73,38 @@ def successful_junit(data: bytes) -> dict[str, int]:
     ):
         raise ValueError("JUnit must contain executed tests with no failures or errors")
     skipped = sum(case.find("skipped") is not None for case in cases)
-    if skipped == len(cases):
-        raise ValueError("JUnit contains no executed tests")
+    if skipped:
+        raise ValueError("JUnit contains skipped tests")
+    names = {case.attrib.get("name", "") for case in cases}
+    missing = REQUIRED_REGRESSIONS - names
+    if missing:
+        raise ValueError(f"JUnit missing required regressions: {sorted(missing)}")
+    if len(names) != len(cases):
+        raise ValueError("JUnit contains duplicate test names")
     return {"tests": len(cases), "skipped": skipped}
+
+
+def validated_timing(data: bytes) -> dict[str, int]:
+    rows = csv.DictReader(io.StringIO(data.decode("utf-8")))
+    if rows.fieldnames != ["round", "position", "case", "elapsed_ns"]:
+        raise ValueError("unexpected raw timing columns")
+    counts = dict.fromkeys(TIMING_CASES, 0)
+    for index, row in enumerate(rows):
+        sample, position = divmod(index, len(TIMING_CASES))
+        case = TIMING_CASES[(position + sample) % len(TIMING_CASES)]
+        if (
+            sample >= TIMING_ROUNDS
+            or int(row["round"]) != sample
+            or int(row["position"]) != position
+            or row["case"] != case
+            or int(row["elapsed_ns"]) < 0
+            or None in row
+        ):
+            raise ValueError("invalid raw timing observation")
+        counts[case] += 1
+    if any(count != TIMING_ROUNDS for count in counts.values()):
+        raise ValueError("incomplete raw timing observations")
+    return counts
 
 
 def validated_scenarios(data: bytes) -> dict[str, int]:
@@ -96,6 +148,11 @@ def build(reports: Path, scenario: Path, output: Path) -> None:
         raise ValueError("native evidence checkout does not match package source")
     focused = successful_junit(files["results/admission-junit.xml"])
     full = successful_junit(files["results/junit.xml"])
+    # CTest runs the focused test in the build tree's tests directory.
+    timing_path = scenario.parent / "tests" / "peer-auth-rejection-timing.csv"
+    timing_bytes = timing_path.read_bytes()
+    timing = validated_timing(timing_bytes)
+    files["results/peer-auth-rejection-timing.csv"] = timing_bytes
     scenario_bytes = scenario.read_bytes()
     counts = validated_scenarios(scenario_bytes)
     files["data/peer_replay_native_results.json"] = scenario_bytes
@@ -106,6 +163,7 @@ def build(reports: Path, scenario: Path, output: Path) -> None:
         "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         "full_junit": full,
         "focused_junit": focused,
+        "raw_timing_samples": timing,
         "scenario_runs": counts,
         "classification": "software-only synthetic validation",
     }
@@ -132,7 +190,7 @@ def build(reports: Path, scenario: Path, output: Path) -> None:
         "-R '^(PeerPacketAuth|SwarmStateCache|EdgePeerProtocol)[.]'\n\n"
         "The full native suite includes four-family sequence and timed CBOR parity. "
         "The data directory holds its actual seeded result JSON. Results contains "
-        "original JUnit, verbose stdout and environment metadata. "
+        "original JUnit, verbose stdout, raw rejection timing CSV and environment metadata. "
         "The methods and reviewer mapping are working documentation. "
         "This archive does not include physical flight measurements, an external "
         "rollback anchor, a final journal response letter or a supplementary PDF. "
