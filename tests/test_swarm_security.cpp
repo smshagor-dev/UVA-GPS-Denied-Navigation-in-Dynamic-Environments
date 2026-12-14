@@ -305,8 +305,7 @@ struct LoopbackSocket {
     }
 };
 
-template <typename Predicate>
-bool wait_for_receive(Predicate predicate) {
+template <typename Predicate> bool wait_for_receive(Predicate predicate) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
     while (!predicate() && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -325,8 +324,7 @@ TEST(PeerPacketAuth, UdpLoopbackRejectsWithoutCallbacks) {
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    ASSERT_EQ(::bind(receiver.fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)),
-              0);
+    ASSERT_EQ(::bind(receiver.fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)), 0);
     socklen_t address_size = sizeof(address);
     ASSERT_EQ(::getsockname(receiver.fd, reinterpret_cast<sockaddr*>(&address), &address_size), 0);
 
@@ -372,20 +370,20 @@ TEST(PeerPacketAuth, UdpLoopbackRejectsWithoutCallbacks) {
     ASSERT_TRUE(send_packet(packet));
     ASSERT_TRUE(wait_for_receive([&] { return messages.load() == 1u; }));
     ASSERT_TRUE(send_packet(packet));
-    ASSERT_TRUE(wait_for_receive(
-        [&] { return net.edge_serialization_metrics().auth_failures == 1u; }));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 1u; }));
     auto invalid = packet;
     invalid.sequence_number = 2;
     ASSERT_TRUE(send_packet(invalid));
-    ASSERT_TRUE(wait_for_receive(
-        [&] { return net.edge_serialization_metrics().auth_failures == 2u; }));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 2u; }));
     invalid.auth_hook = "unsigned";
     ASSERT_TRUE(send_packet(invalid));
-    ASSERT_TRUE(wait_for_receive(
-        [&] { return net.edge_serialization_metrics().auth_failures == 3u; }));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 3u; }));
     ASSERT_TRUE(send_payload({0xff}));
-    ASSERT_TRUE(wait_for_receive(
-        [&] { return net.edge_serialization_metrics().auth_failures == 4u; }));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 4u; }));
     EXPECT_EQ(messages.load(), 1u);
     EXPECT_EQ(peers.load(), 1u);
     EXPECT_EQ(net.edge_serialization_metrics().last_auth_result, "rejected");
