@@ -46,6 +46,7 @@ def git(*args: str) -> bytes:
 
 REQUIRED_REGRESSIONS = {
     "PeerPacketAuth.ProductionDispatchRejectsBeforeApplicationCallback",
+    "PeerPacketAuth.UdpLoopbackRejectsWithoutCallbacks",
     "PeerPacketAuth.InvalidMacDoesNotClassifyReceiverPolicy",
     "PeerPacketAuth.InProcessRejectionTimingCharacterization",
     "PeerPacketAuth.WireAdmissionRejectionsPreservePeerAndConsensusState",

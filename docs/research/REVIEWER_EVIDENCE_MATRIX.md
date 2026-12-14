@@ -43,3 +43,12 @@ results separately.
 | Timing evidence | Focused CI exports all 60,000 rejection-timing observations in execution order; the package requires the CSV and validates counts and order. Compare against a separately executed baseline before reporting mitigation effects. |
 | Reproducibility | Require named security regressions in full and focused JUnit and reject skipped, failed or duplicate tests. New results must refer to the final checkout. |
 | Outstanding | Live transport experiment, timing statistics, independent archive verification, complete reviewer comments and version-specific DOI. |
+
+### Linux UDP regression (pending execution)
+
+`PeerPacketAuth.UdpLoopbackRejectsWithoutCallbacks` binds an ephemeral IPv4
+loopback socket and invokes the production receive loop without multicast or
+heartbeat traffic. Two valid signed packets are positive controls; duplicate,
+invalid-MAC, unsigned and malformed-CBOR datagrams must not invoke application
+or peer callbacks. The Linux evidence pack requires this named test to pass.
+This is a receive-path correctness test, not remote timing or RF validation.

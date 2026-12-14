@@ -673,8 +673,8 @@ bool V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
     const auto reading = clock.value_or(drone::security::PeerClockReading{});
     const auto now_ms = reading.timestamp_ms;
     // The cache commits the sliding-window decision only after authentication.
-    const auto auth = drone::security::verifyPacket(
-        parsed.packet, packet_auth_config_, now_ms, std::nullopt, reading.uncertainty_ms);
+    const auto auth = drone::security::verifyPacket(parsed.packet, packet_auth_config_, now_ms,
+                                                    std::nullopt, reading.uncertainty_ms);
     if (!auth.accepted()) {
         return reject();
     }
@@ -692,7 +692,8 @@ bool V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
         edge_serialization_metrics_.json_equivalent_size_bytes =
             parse_metrics.json_equivalent_size_bytes;
         edge_serialization_metrics_.deserialization_time_us = parse_metrics.deserialization_time_us;
-        edge_serialization_metrics_.compression_ratio_vs_json = parse_metrics.compression_ratio_vs_json;
+        edge_serialization_metrics_.compression_ratio_vs_json =
+            parse_metrics.compression_ratio_vs_json;
         edge_serialization_metrics_.estimated = false;
         edge_serialization_metrics_.last_auth_result = "accepted";
     }

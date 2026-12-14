@@ -662,7 +662,8 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         if (config.mode == AuthMode::MONOCYPHER_EDDSA_BLAKE2B ||
             config.mode == AuthMode::PER_NODE_HMAC_SHA256) {
             if (config.revoked_sender_ids.contains(packet.sender_id)) {
-                return outcome(PacketAuthResult::UNTRUSTED_SENDER, "claimed sender has been revoked");
+                return outcome(PacketAuthResult::UNTRUSTED_SENDER,
+                               "claimed sender has been revoked");
             }
         }
         return outcome(PacketAuthResult::ACCEPTED, "receiver policy accepted");
