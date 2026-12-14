@@ -3,6 +3,15 @@
 // Technology: C++, Python, Go, CMake
 
 #include <gtest/gtest.h>
+#include <chrono>
+#include <atomic>
+#include <thread>
+
+#ifdef __linux__
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
 
 #include "sensors/MotorSensor.hpp"
 #include "swarm/SwarmSecurity.hpp"
@@ -200,3 +209,194 @@ int main(int argc, char** argv) {
 // System Designer and Developer: Md Shahanur Islam Shagor
 // Project: UVA GPS Denied Navigation in Dynamic Environments
 // Technology: C++, Python, Go, CMake
+
+namespace drone::swarm {
+struct EdgeAdmissionTestAccess {
+    static void dispatch(V2XMeshNetwork& net, const SwarmMessage& msg) {
+        net.dispatch_received_message(msg);
+    }
+#ifdef __linux__
+    // Exercise the real recv_loop on a private loopback socket, without starting
+    // heartbeat broadcasts or joining a multicast network.
+    static std::jthread receive_only(V2XMeshNetwork& net, int socket_fd) {
+        net.sock_ = socket_fd;
+        net.running_.store(true);
+        return std::jthread([&net](std::stop_token token) {
+            std::stop_callback stop(token, [&net] { net.running_.store(false); });
+            net.recv_loop();
+            net.sock_ = -1;
+        });
+    }
+#endif
+};
+} // namespace drone::swarm
+
+TEST(PeerPacketAuth, ProductionDispatchRejectsBeforeApplicationCallback) {
+    using namespace drone::security;
+    V2XMeshNetwork net(1);
+    PacketAuthConfig cfg;
+    cfg.shared_secret = "synthetic-regression-secret";
+    net.configure_packet_auth(cfg);
+    net.set_edge_serialization_mode(EdgeSerializationMode::CBOR);
+    size_t messages = 0;
+    size_t peers = 0;
+    net.on_message([&](const SwarmMessage&) { ++messages; });
+    net.on_peer_update([&](const PeerInfo&) { ++peers; });
+
+    EdgePeerPacket packet;
+    packet.packet_type = EdgePacketType::HEARTBEAT;
+    packet.sender_id = 7;
+    packet.sequence_number = 1;
+    packet.trust_epoch = 1;
+    packet.source = "real";
+    packet.ttl_ms = 5000;
+    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch());
+    packet.timestamp_ms = static_cast<uint64_t>(now.count());
+    packet.heartbeat = HeartbeatPayload{
+        2, 0, 88.0, 0.96, 0.84, false, "nominal", "distributed_autonomy",
+    };
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    SwarmMessage msg;
+    msg.type = SwarmMessage::Type::EDGE_PACKET;
+    msg.src_id = packet.sender_id;
+    const auto dispatch = [&](const EdgePeerPacket& candidate) {
+        msg.payload = serialize_edge_packet_cbor(candidate);
+        EdgeAdmissionTestAccess::dispatch(net, msg);
+    };
+    dispatch(packet);
+    ASSERT_EQ(messages, 1u);
+    ASSERT_EQ(peers, 1u);
+    const auto admitted = net.edge_serialization_metrics();
+    dispatch(packet);
+    auto invalid = packet;
+    invalid.sequence_number = 2;
+    dispatch(invalid);
+    invalid.auth_hook = "unsigned";
+    dispatch(invalid);
+    msg.payload = {0xff};
+    EdgeAdmissionTestAccess::dispatch(net, msg);
+    EXPECT_EQ(messages, 1u);
+    EXPECT_EQ(peers, 1u);
+    const auto rejected = net.edge_serialization_metrics();
+    EXPECT_EQ(rejected.last_auth_result, "rejected");
+    EXPECT_EQ(rejected.auth_failures, 4u);
+    EXPECT_EQ(rejected.encoded_packet_size_bytes, admitted.encoded_packet_size_bytes);
+    packet.sequence_number = 2;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    dispatch(packet);
+    EXPECT_EQ(messages, 2u);
+    EXPECT_EQ(peers, 2u);
+    EXPECT_EQ(net.edge_serialization_metrics().last_auth_result, "accepted");
+}
+
+#ifdef __linux__
+namespace {
+
+struct LoopbackSocket {
+    int fd{::socket(AF_INET, SOCK_DGRAM, 0)};
+    LoopbackSocket() = default;
+    LoopbackSocket(const LoopbackSocket&) = delete;
+    LoopbackSocket& operator=(const LoopbackSocket&) = delete;
+    ~LoopbackSocket() {
+        if (fd >= 0) {
+            ::close(fd);
+        }
+    }
+};
+
+template <typename Predicate> bool wait_for_receive(Predicate predicate) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (!predicate() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return predicate();
+}
+
+} // namespace
+
+TEST(PeerPacketAuth, UdpLoopbackRejectsWithoutCallbacks) {
+    using namespace drone::security;
+    LoopbackSocket receiver;
+    LoopbackSocket sender;
+    ASSERT_GE(receiver.fd, 0);
+    ASSERT_GE(sender.fd, 0);
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    ASSERT_EQ(::bind(receiver.fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)), 0);
+    socklen_t address_size = sizeof(address);
+    ASSERT_EQ(::getsockname(receiver.fd, reinterpret_cast<sockaddr*>(&address), &address_size), 0);
+
+    V2XMeshNetwork net(1);
+    PacketAuthConfig cfg;
+    cfg.shared_secret = "synthetic-loopback-test-secret";
+    net.configure_packet_auth(cfg);
+    net.set_edge_serialization_mode(EdgeSerializationMode::CBOR);
+    std::atomic<size_t> messages{0};
+    std::atomic<size_t> peers{0};
+    net.on_message([&](const SwarmMessage&) { messages.fetch_add(1); });
+    net.on_peer_update([&](const PeerInfo&) { peers.fetch_add(1); });
+
+    EdgePeerPacket packet;
+    packet.packet_type = EdgePacketType::HEARTBEAT;
+    packet.sender_id = 7;
+    packet.sequence_number = 1;
+    packet.trust_epoch = 1;
+    packet.source = "real";
+    packet.ttl_ms = 5000;
+    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch());
+    packet.timestamp_ms = static_cast<uint64_t>(now.count());
+    packet.heartbeat = HeartbeatPayload{
+        2, 0, 88.0, 0.96, 0.84, false, "nominal", "distributed_autonomy",
+    };
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    SwarmMessage envelope;
+    envelope.type = SwarmMessage::Type::EDGE_PACKET;
+    envelope.src_id = packet.sender_id;
+    auto receive_thread = EdgeAdmissionTestAccess::receive_only(net, receiver.fd);
+    const auto send_payload = [&](const std::vector<uint8_t>& payload) {
+        envelope.payload = payload;
+        const auto bytes = envelope.serialize();
+        const auto sent = ::sendto(sender.fd, bytes.data(), bytes.size(), 0,
+                                   reinterpret_cast<const sockaddr*>(&address), sizeof(address));
+        return sent == static_cast<ssize_t>(bytes.size());
+    };
+    const auto send_packet = [&](const EdgePeerPacket& candidate) {
+        return send_payload(serialize_edge_packet_cbor(candidate));
+    };
+
+    ASSERT_TRUE(send_packet(packet));
+    ASSERT_TRUE(wait_for_receive([&] { return messages.load() == 1u; }));
+    ASSERT_TRUE(send_packet(packet));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 1u; }));
+    auto invalid = packet;
+    invalid.sequence_number = 2;
+    ASSERT_TRUE(send_packet(invalid));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 2u; }));
+    invalid.auth_hook = "unsigned";
+    ASSERT_TRUE(send_packet(invalid));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 3u; }));
+    ASSERT_TRUE(send_payload({0xff}));
+    ASSERT_TRUE(
+        wait_for_receive([&] { return net.edge_serialization_metrics().auth_failures == 4u; }));
+    EXPECT_EQ(messages.load(), 1u);
+    EXPECT_EQ(peers.load(), 1u);
+    EXPECT_EQ(net.edge_serialization_metrics().last_auth_result, "rejected");
+
+    packet.sequence_number = 2;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    ASSERT_TRUE(send_packet(packet));
+    ASSERT_TRUE(wait_for_receive([&] { return messages.load() == 2u; }));
+    receive_thread.request_stop();
+    receive_thread.join();
+    EXPECT_EQ(messages.load(), 2u);
+    EXPECT_EQ(peers.load(), 2u);
+    EXPECT_EQ(net.rx_count(), 6u);
+    EXPECT_EQ(net.edge_serialization_metrics().last_auth_result, "accepted");
+}
+#endif

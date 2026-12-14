@@ -239,15 +239,18 @@ private:
     void election_loop();
     void expire_stale_peers();
 
+    friend struct EdgeAdmissionTestAccess;
+    void dispatch_received_message(const SwarmMessage& msg);
     void handle_message(const SwarmMessage& msg);
     void handle_heartbeat(const SwarmMessage& msg);
     void handle_election(const SwarmMessage& msg);
     void handle_pose_update(const SwarmMessage& msg);
-    void handle_edge_packet(const SwarmMessage& msg);
+    [[nodiscard]] bool handle_edge_packet(const SwarmMessage& msg);
     [[nodiscard]] bool should_force_re_election(const PeerInfo& peer) const;
 
     std::vector<uint8_t> build_heartbeat_payload() const;
     bool broadcast_edge_packet(const EdgePeerPacket& packet);
+    [[nodiscard]] std::optional<drone::security::PeerClockReading> edge_clock_now() const;
     EdgePeerPacket build_edge_heartbeat_packet() const;
     EdgePeerPacket build_edge_pose_packet() const;
     EdgePeerPacket build_edge_health_packet() const;
@@ -297,6 +300,10 @@ private:
     EdgeSerializationMode edge_serialization_mode_{EdgeSerializationMode::JSON};
     EdgeSerializationMetrics edge_serialization_metrics_{};
     drone::security::PacketAuthConfig packet_auth_config_{};
+    // Startup-only policy; lifecycle calls must be serialized by the owner.
+    bool packet_auth_configured_{false};
+    uint64_t edge_clock_anchor_ms_{0};
+    std::chrono::steady_clock::time_point edge_clock_anchor_steady_{};
     std::atomic<uint64_t> edge_auth_failures_{0};
     std::atomic<uint64_t> edge_unsigned_packets_{0};
     std::string edge_last_auth_result_{"accepted"};

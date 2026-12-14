@@ -9,6 +9,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -69,12 +70,13 @@ class SwarmStateCache {
 public:
     explicit SwarmStateCache(SwarmStateCacheConfig config = {});
 
-    SwarmStateCacheObservation observe_packet(const EdgePeerPacket& packet, uint64_t now_ms);
+    SwarmStateCacheObservation observe_packet(const EdgePeerPacket& packet, uint64_t now_ms,
+                                              size_t wire_size = 0u);
     void expire(uint64_t now_ms);
     void clear();
     void configure_freshness(SwarmCacheFreshnessPolicy policy);
-    [[nodiscard]] bool configure_replay_ledger(const std::string& path,
-                                               bool initialize_new = false);
+    [[nodiscard]] bool configure_replay_ledger(const std::string& path, bool initialize_new = false,
+                                               std::string_view integrity_key = {});
 
     [[nodiscard]] size_t peer_count() const;
     [[nodiscard]] size_t stale_peer_count() const;
