@@ -239,11 +239,13 @@ private:
     void election_loop();
     void expire_stale_peers();
 
+    friend struct EdgeAdmissionTestAccess;
+    void dispatch_received_message(const SwarmMessage& msg);
     void handle_message(const SwarmMessage& msg);
     void handle_heartbeat(const SwarmMessage& msg);
     void handle_election(const SwarmMessage& msg);
     void handle_pose_update(const SwarmMessage& msg);
-    void handle_edge_packet(const SwarmMessage& msg);
+    [[nodiscard]] bool handle_edge_packet(const SwarmMessage& msg);
     [[nodiscard]] bool should_force_re_election(const PeerInfo& peer) const;
 
     std::vector<uint8_t> build_heartbeat_payload() const;

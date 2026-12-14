@@ -424,9 +424,7 @@ void V2XMeshNetwork::recv_loop() {
             if (msg->type == SwarmMessage::Type::EDGE_PACKET) {
                 edge_rx_bytes_.fetch_add(static_cast<uint64_t>(n));
             }
-            handle_message(*msg);
-            if (msg_cb_)
-                msg_cb_(*msg);
+            dispatch_received_message(*msg);
         }
 #else
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -512,6 +510,19 @@ void V2XMeshNetwork::handle_heartbeat(const SwarmMessage& msg) {
     }
 }
 
+void V2XMeshNetwork::dispatch_received_message(const SwarmMessage& msg) {
+    if (msg.type == SwarmMessage::Type::EDGE_PACKET) {
+        if (!handle_edge_packet(msg)) {
+            return;
+        }
+    } else {
+        handle_message(msg);
+    }
+    if (msg_cb_) {
+        msg_cb_(msg);
+    }
+}
+
 void V2XMeshNetwork::handle_message(const SwarmMessage& msg) {
     switch (msg.type) {
     case SwarmMessage::Type::HEARTBEAT:
@@ -524,7 +535,7 @@ void V2XMeshNetwork::handle_message(const SwarmMessage& msg) {
         handle_pose_update(msg);
         break;
     case SwarmMessage::Type::EDGE_PACKET:
-        handle_edge_packet(msg);
+        // Edge packets are dispatched only through dispatch_received_message.
         break;
     case SwarmMessage::Type::FORMATION_CMD:
     default:
@@ -635,7 +646,16 @@ void V2XMeshNetwork::handle_pose_update(const SwarmMessage& msg) {
     peer.last_seen_ts = msg.timestamp;
 }
 
-void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
+bool V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
+    // All rejected edge candidates share one public result. Detailed authentication
+    // outcomes remain available to trusted component callers, not ingress logs.
+    const auto reject = [this] {
+        const auto failures = edge_auth_failures_.fetch_add(1) + 1;
+        std::lock_guard lock(edge_serialization_metrics_mutex_);
+        edge_serialization_metrics_.auth_failures = failures;
+        edge_serialization_metrics_.last_auth_result = "rejected";
+        return false;
+    };
     EdgeSerializationMode mode;
     {
         std::lock_guard lock(edge_serialization_metrics_mutex_);
@@ -643,20 +663,27 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
     }
     EdgeSerializationMetrics parse_metrics;
     const auto parsed = parse_edge_packet(msg.payload, mode, &parse_metrics);
-    if (!parsed.ok) {
-        if (logger_) {
-            logger_->warn("V2X edge packet parse rejected from {}: {}", msg.src_id, parsed.error);
-        }
-        return;
+    if (!parsed.ok || parsed.packet.sender_id != msg.src_id) {
+        return reject();
     }
-    if (parsed.packet.sender_id != msg.src_id) {
-        if (logger_) {
-            logger_->warn("V2X edge packet rejected from {}: envelope sender mismatch ({})",
-                          msg.src_id, parsed.packet.sender_id);
-        }
-        return;
+    const auto clock = edge_clock_now();
+    if (!clock.has_value()) {
+        return reject();
     }
-
+    const auto reading = clock.value_or(drone::security::PeerClockReading{});
+    const auto now_ms = reading.timestamp_ms;
+    // The cache commits the sliding-window decision only after authentication.
+    const auto auth = drone::security::verifyPacket(
+        parsed.packet, packet_auth_config_, now_ms, std::nullopt, reading.uncertainty_ms);
+    if (!auth.accepted()) {
+        return reject();
+    }
+    const auto observed =
+        edge_state_cache_.observe_packet(parsed.packet, now_ms, msg.payload.size());
+    if (!observed.accepted) {
+        return reject();
+    }
+    // Packet-specific public metrics are updated only for admitted candidates.
     {
         std::lock_guard lock(edge_serialization_metrics_mutex_);
         edge_serialization_metrics_.mode = mode;
@@ -665,64 +692,9 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
         edge_serialization_metrics_.json_equivalent_size_bytes =
             parse_metrics.json_equivalent_size_bytes;
         edge_serialization_metrics_.deserialization_time_us = parse_metrics.deserialization_time_us;
-        edge_serialization_metrics_.compression_ratio_vs_json =
-            parse_metrics.compression_ratio_vs_json;
+        edge_serialization_metrics_.compression_ratio_vs_json = parse_metrics.compression_ratio_vs_json;
         edge_serialization_metrics_.estimated = false;
-    }
-    edge_rx_bytes_.fetch_add(msg.payload.size(), std::memory_order_relaxed);
-
-    const auto clock = edge_clock_now();
-    if (!clock.has_value()) {
-        if (logger_) {
-            logger_->warn("V2X edge packet rejected: trusted clock holdover exhausted");
-        }
-        return;
-    }
-    const auto reading = clock.value_or(drone::security::PeerClockReading{});
-    const auto now_ms = reading.timestamp_ms;
-
-    // Authenticate first; the cache performs atomic sliding-window replay admission.
-    // Passing the monotonic watermark here would incorrectly reject valid reordering.
-    const auto uncertainty = reading.uncertainty_ms;
-    const auto auth = drone::security::verifyPacket(parsed.packet, packet_auth_config_, now_ms,
-                                                    std::nullopt, uncertainty);
-    {
-        std::lock_guard lock(edge_serialization_metrics_mutex_);
-        edge_serialization_metrics_.auth_mode =
-            std::string(drone::security::to_string(packet_auth_config_.mode));
-        edge_serialization_metrics_.last_auth_result =
-            std::string(drone::security::to_string(auth.result));
-        edge_serialization_metrics_.pqc_ready_status =
-            packet_auth_config_.mode == drone::security::AuthMode::PQC_HYBRID_PLACEHOLDER
-                ? "roadmap_only"
-                : "planned";
-        edge_last_auth_result_ = edge_serialization_metrics_.last_auth_result;
-        if (auth.result == drone::security::PacketAuthResult::MISSING_SIGNATURE) {
-            edge_serialization_metrics_.unsigned_packets = edge_unsigned_packets_.fetch_add(1) + 1;
-        } else {
-            edge_serialization_metrics_.unsigned_packets = edge_unsigned_packets_.load();
-        }
-    }
-    if (!auth.accepted()) {
-        const auto failures = edge_auth_failures_.fetch_add(1) + 1;
-        {
-            std::lock_guard lock(edge_serialization_metrics_mutex_);
-            edge_serialization_metrics_.auth_failures = failures;
-        }
-        if (logger_) {
-            logger_->warn("V2X edge packet auth rejected from {}: {} ({})", msg.src_id,
-                          drone::security::to_string(auth.result), auth.reason);
-        }
-        return;
-    }
-
-    const auto observed =
-        edge_state_cache_.observe_packet(parsed.packet, now_ms, msg.payload.size());
-    if (!observed.accepted) {
-        if (logger_) {
-            logger_->warn("V2X edge packet rejected from {}: {}", msg.src_id, observed.reason);
-        }
-        return;
+        edge_serialization_metrics_.last_auth_result = "accepted";
     }
 
     edge_consensus_.observe_packet(parsed.packet, edge_state_cache_);
@@ -754,6 +726,7 @@ void V2XMeshNetwork::handle_edge_packet(const SwarmMessage& msg) {
     if (updated_peer.has_value() && peer_cb_) {
         peer_cb_(*updated_peer);
     }
+    return true;
 }
 
 // peer liveness and leader-loss detection

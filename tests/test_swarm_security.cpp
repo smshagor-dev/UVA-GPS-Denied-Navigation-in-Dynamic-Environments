@@ -3,6 +3,7 @@
 // Technology: C++, Python, Go, CMake
 
 #include <gtest/gtest.h>
+#include <chrono>
 
 #include "sensors/MotorSensor.hpp"
 #include "swarm/SwarmSecurity.hpp"
@@ -200,3 +201,70 @@ int main(int argc, char** argv) {
 // System Designer and Developer: Md Shahanur Islam Shagor
 // Project: UVA GPS Denied Navigation in Dynamic Environments
 // Technology: C++, Python, Go, CMake
+
+namespace drone::swarm {
+struct EdgeAdmissionTestAccess {
+    static void dispatch(V2XMeshNetwork& net, const SwarmMessage& msg) {
+        net.dispatch_received_message(msg);
+    }
+};
+} // namespace drone::swarm
+
+TEST(PeerPacketAuth, ProductionDispatchRejectsBeforeApplicationCallback) {
+    using namespace drone::security;
+    V2XMeshNetwork net(1);
+    PacketAuthConfig cfg;
+    cfg.shared_secret = "synthetic-regression-secret";
+    net.configure_packet_auth(cfg);
+    net.set_edge_serialization_mode(EdgeSerializationMode::CBOR);
+    size_t messages = 0;
+    size_t peers = 0;
+    net.on_message([&](const SwarmMessage&) { ++messages; });
+    net.on_peer_update([&](const PeerInfo&) { ++peers; });
+
+    EdgePeerPacket packet;
+    packet.packet_type = EdgePacketType::HEARTBEAT;
+    packet.sender_id = 7;
+    packet.sequence_number = 1;
+    packet.trust_epoch = 1;
+    packet.source = "real";
+    packet.ttl_ms = 5000;
+    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch());
+    packet.timestamp_ms = static_cast<uint64_t>(now.count());
+    packet.heartbeat = HeartbeatPayload{
+        2, 0, 88.0, 0.96, 0.84, false, "nominal", "distributed_autonomy",
+    };
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    SwarmMessage msg;
+    msg.type = SwarmMessage::Type::EDGE_PACKET;
+    msg.src_id = packet.sender_id;
+    const auto dispatch = [&](const EdgePeerPacket& candidate) {
+        msg.payload = serialize_edge_packet_cbor(candidate);
+        EdgeAdmissionTestAccess::dispatch(net, msg);
+    };
+    dispatch(packet);
+    ASSERT_EQ(messages, 1u);
+    ASSERT_EQ(peers, 1u);
+    const auto admitted = net.edge_serialization_metrics();
+    dispatch(packet);
+    auto invalid = packet;
+    invalid.sequence_number = 2;
+    dispatch(invalid);
+    invalid.auth_hook = "unsigned";
+    dispatch(invalid);
+    msg.payload = {0xff};
+    EdgeAdmissionTestAccess::dispatch(net, msg);
+    EXPECT_EQ(messages, 1u);
+    EXPECT_EQ(peers, 1u);
+    const auto rejected = net.edge_serialization_metrics();
+    EXPECT_EQ(rejected.last_auth_result, "rejected");
+    EXPECT_EQ(rejected.auth_failures, 4u);
+    EXPECT_EQ(rejected.encoded_packet_size_bytes, admitted.encoded_packet_size_bytes);
+    packet.sequence_number = 2;
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    dispatch(packet);
+    EXPECT_EQ(messages, 2u);
+    EXPECT_EQ(peers, 2u);
+    EXPECT_EQ(net.edge_serialization_metrics().last_auth_result, "accepted");
+}
