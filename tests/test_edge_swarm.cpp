@@ -359,7 +359,7 @@ TEST(PeerPacketAuth, PublicKeyReplacementRejectsOldKeyAndOldEpoch) {
     receiver.trust_epoch = 2;
     receiver.trusted_node_public_keys.at(7u) = monocypherPublicKeyFromSeed(new_seed);
     const auto stale = verifyPacket(previous, receiver, 1000);
-    EXPECT_EQ(stale.result, PacketAuthResult::STALE_EPOCH);
+    EXPECT_EQ(stale.result, PacketAuthResult::INVALID_SIGNATURE);
 
     auto rotated = heartbeat(7, 1000, 2);
     rotated.trust_epoch = 2;
@@ -769,7 +769,24 @@ TEST(PeerPacketAuth, StaleTrustEpochRejected) {
     ASSERT_TRUE(signPacket(packet, cfg).accepted());
     packet.trust_epoch = 2;
 
+    EXPECT_EQ(verifyPacket(packet, cfg, 1000).result, PacketAuthResult::INVALID_SIGNATURE);
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
     EXPECT_EQ(verifyPacket(packet, cfg, 1000).result, PacketAuthResult::STALE_EPOCH);
+}
+
+TEST(PeerPacketAuth, InvalidMacDoesNotClassifyReceiverPolicy) {
+    auto cfg = auth_config();
+    auto packet = heartbeat(7, 10000, 1);
+    ASSERT_TRUE(signPacket(packet, cfg).accepted());
+    packet.sequence_number = 2;
+    packet.trust_epoch = 2;
+    packet.ttl_ms = 0;
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
+    packet.ttl_ms = 1000;
+    packet.timestamp_ms = 1;
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
+    packet.timestamp_ms = 20000;
+    EXPECT_EQ(verifyPacket(packet, cfg, 10000).result, PacketAuthResult::INVALID_SIGNATURE);
 }
 
 TEST(PeerPacketAuth, StaleSequenceRejected) {

@@ -627,43 +627,50 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         return outcome(PacketAuthResult::UNSUPPORTED,
                        "Ed25519 auth is placeholder-only in this build.");
     }
-    // Require freshness throughout the receiver time uncertainty interval.
-    if (receiver_uncertainty_ms > config.max_clock_skew_ms ||
-        receiver_uncertainty_ms > std::numeric_limits<uint64_t>::max() - now_ms) {
-        return outcome(PacketAuthResult::REJECTED, "receiver clock uncertainty outside budget");
-    }
-    const auto skew = config.max_clock_skew_ms - receiver_uncertainty_ms;
-    // Time and TTL have different roles: TTL never expands the permitted future clock skew.
-    // Subtractions avoid unsigned overflow near the end of the timestamp space.
-    if (packet.ttl_ms == 0 || config.max_packet_ttl_ms == 0 ||
-        packet.ttl_ms > config.max_packet_ttl_ms) {
-        return outcome(PacketAuthResult::INVALID_TTL, "packet TTL outside configured bounds");
-    }
-    if (packet.timestamp_ms > now_ms) {
-        if (packet.timestamp_ms - now_ms > skew) {
-            return outcome(PacketAuthResult::FUTURE_TIMESTAMP,
-                           "packet timestamp exceeds future clock skew");
+    // Defer receiver-state-dependent policy until a signature has verified.
+    const auto policy = [&]() -> PacketAuthOutcome {
+        // Require freshness throughout the receiver time uncertainty interval.
+        if (receiver_uncertainty_ms > config.max_clock_skew_ms ||
+            receiver_uncertainty_ms > std::numeric_limits<uint64_t>::max() - now_ms) {
+            return outcome(PacketAuthResult::REJECTED, "receiver clock uncertainty outside budget");
         }
-    } else {
-        const auto elapsed = now_ms - packet.timestamp_ms;
-        if (elapsed > skew && elapsed - skew > packet.ttl_ms) {
-            return outcome(PacketAuthResult::STALE_TIMESTAMP,
-                           "packet timestamp exceeds TTL and clock skew");
+        const auto skew = config.max_clock_skew_ms - receiver_uncertainty_ms;
+        // Time and TTL have different roles: TTL never expands the permitted future clock skew.
+        // Subtractions avoid unsigned overflow near the end of the timestamp space.
+        if (packet.ttl_ms == 0 || config.max_packet_ttl_ms == 0 ||
+            packet.ttl_ms > config.max_packet_ttl_ms) {
+            return outcome(PacketAuthResult::INVALID_TTL, "packet TTL outside configured bounds");
         }
-    }
-    const auto deadline_time = now_ms + receiver_uncertainty_ms;
-    if (auto epoch = validateTrustEpoch(packet, config, deadline_time); !epoch.accepted()) {
-        return epoch;
-    }
-    // Revocation is meaningful only when different senders have separate
-    // secrets or public keys. Group HMAC cannot guarantee sender isolation.
-    if (config.mode == AuthMode::MONOCYPHER_EDDSA_BLAKE2B ||
-        config.mode == AuthMode::PER_NODE_HMAC_SHA256) {
-        if (config.revoked_sender_ids.contains(packet.sender_id)) {
-            return outcome(PacketAuthResult::UNTRUSTED_SENDER, "claimed sender has been revoked");
+        if (packet.timestamp_ms > now_ms) {
+            if (packet.timestamp_ms - now_ms > skew) {
+                return outcome(PacketAuthResult::FUTURE_TIMESTAMP,
+                               "packet timestamp exceeds future clock skew");
+            }
+        } else {
+            const auto elapsed = now_ms - packet.timestamp_ms;
+            if (elapsed > skew && elapsed - skew > packet.ttl_ms) {
+                return outcome(PacketAuthResult::STALE_TIMESTAMP,
+                               "packet timestamp exceeds TTL and clock skew");
+            }
         }
-    }
+        const auto deadline_time = now_ms + receiver_uncertainty_ms;
+        if (auto epoch = validateTrustEpoch(packet, config, deadline_time); !epoch.accepted()) {
+            return epoch;
+        }
+        // Revocation is meaningful only when different senders have separate
+        // secrets or public keys. Group HMAC cannot guarantee sender isolation.
+        if (config.mode == AuthMode::MONOCYPHER_EDDSA_BLAKE2B ||
+            config.mode == AuthMode::PER_NODE_HMAC_SHA256) {
+            if (config.revoked_sender_ids.contains(packet.sender_id)) {
+                return outcome(PacketAuthResult::UNTRUSTED_SENDER, "claimed sender has been revoked");
+            }
+        }
+        return outcome(PacketAuthResult::ACCEPTED, "receiver policy accepted");
+    };
     if (config.mode == AuthMode::NONE) {
+        if (auto checked = policy(); !checked.accepted()) {
+            return checked;
+        }
         if (auto replay = validateNonceOrSequence(packet, last_sequence_number);
             !replay.accepted()) {
             return replay;
@@ -705,6 +712,9 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
         if (verified != 0) {
             return outcome(PacketAuthResult::INVALID_SIGNATURE,
                            "Monocypher signature verification failed");
+        }
+        if (auto checked = policy(); !checked.accepted()) {
+            return checked;
         }
         if (auto replay = validateNonceOrSequence(packet, last_sequence_number);
             !replay.accepted()) {
@@ -750,6 +760,9 @@ PacketAuthOutcome verifyPacket(const drone::swarm::EdgePeerPacket& packet,
                               : hmac_sha256_bytes(verification_key, canonical_bytes(packet));
     if (!constant_time_equal(*provided, expected)) {
         return outcome(PacketAuthResult::INVALID_SIGNATURE, "packet signature verification failed");
+    }
+    if (auto checked = policy(); !checked.accepted()) {
+        return checked;
     }
     // Only authenticated packets receive authoritative replay classification in HMAC mode.
     if (auto replay = validateNonceOrSequence(packet, last_sequence_number); !replay.accepted()) {
